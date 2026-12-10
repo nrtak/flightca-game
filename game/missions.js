@@ -1,51 +1,36 @@
 const cast = {
-  jason: ["Jason", "Wing pilot"],
-  mara: ["Mara", "Flight lead"],
-  dave: ["Dave", "Flight control"],
-  tay: ["Tay", "Flight engineer"],
-  kaley: ["Kaley", "Blockade commander"]
+  jason:["Jason","Wing pilot"], mara:["Mara","Flight lead"], dave:["Dave","Flight control"],
+  tay:["Tay","Flight engineer"], kaley:["Kaley","Blockade commander"]
 };
 
-const gate = (title, x, y, speaker, line, extras = {}) =>
-  ({type: "gate", title, x, y, speaker, line, duration: 8, ...extras});
-
-const sorties = [
-  {
-    name: "Glass Canyon", area: "Coastal airspace", art: "canyon", wings: 1,
-    brief: "Fly Mara’s trail through the canyon, protect the relay plane from drones, and bring the lighthouse back on air.",
-    phases: [
-      gate("Follow Mara’s trail", -.52, .08, "mara", "Jason, ease the stick left. Put your sight inside the gate."),
-      gate("Clear the headland", .44, -.30, "mara", "There’s the bay. Climb through the next gate."),
-      {type: "duel", title: "Cover the relay plane", count: 3, speaker: "dave", line: "Three drones over the relay plane. Track each one with your sight and fire."},
-      gate("Reconnect the lighthouse", .16, .17, "tay", "The relay is clear! Bring the signal home through the final gate.")
-    ],
-    end: "The lighthouse answers", voice: "mara", reply: "See that beam, Jason? The keeper can hear us again."
-  },
-  {
-    name: "Halo Drift", area: "Outer orbit", art: "orbit", wings: 2,
-    brief: "Thread a gap in the debris belt, pulse-bomb two jammer pads on the unmanned station, then rendezvous with its relay.",
-    phases: [
-      gate("Thread the debris gap", -.20, -.16, "mara", "The opening drifts. Keep your sight in the gap until we’re through.", {drift: .32, debris: true}),
-      {type: "bomb", title: "Disable the jammer pads", count: 2, speaker: "tay", line: "Fly over a lit pad. When the drop sight turns green, release a pulse bomb."},
-      gate("Rendezvous with the relay", .32, -.20, "dave", "Jamming is down. Match the drifting relay for pickup.", {drift: .21})
-    ],
-    end: "Orbital relay recovered", voice: "tay", reply: "A clear signal all the way to the surface. Good drop, Jason."
-  }
+const missionCatalog = [
+  {name:"Glass Canyon", area:"Lighthouse Bay", art:"canyon", wings:1, seed:1, air:3, groundUnits:["tank","gun","howitzer","jammer"],
+   call:"coast", done:"safe", primary:"Escort the relay plane", asset:"Relay plane", task:"escort", seconds:10,
+   brief:"Escort the relay plane to Lighthouse Bay. Three enemy fighters patrol above a tank, a field gun, a howitzer and a jammer. Clear them in any order, then join the relay plane."},
+  {name:"Halo Drift", area:"Outer orbit", art:"orbit", wings:2, seed:2, air:3, groundUnits:["jammer","jammer","jammer"],
+   call:"orbit", done:"pickup", primary:"Recover the orbital relay", asset:"Orbital relay", task:"recover", seconds:3,
+   brief:"Recover a drifting relay. Fighters circle the wreck field and three jammers are mounted on station decks. Clear both threats and approach the relay for pickup."},
+  {name:"Copper Narrows", area:"Clinic inlet", art:"canyon", wings:2, seed:3, air:2, groundUnits:["howitzer","jammer","gun","tank"],
+   call:"clinic", done:"clinicSafe", primary:"Reconnect the clinic", asset:"Clinic transmitter", task:"link", seconds:6,
+   brief:"Get the island clinic talking to the mainland. Clear the armored positions, jammer and patrolling fighters, then stay within radio range of its transmitter."},
+  {name:"Lantern Sound", area:"Ferry crossing", art:"canyon", wings:3, seed:4, air:4, groundUnits:["gun","tank"],
+   call:"ferry", done:"ferrySafe", primary:"Cover the lead ferry", asset:"Lead ferry", task:"escort", seconds:12,
+   brief:"Bring the lead ferry into harbor. Silence the shore sites and clear the fighters over the sound. Keep the ferry in range during its final approach."},
+  {name:"Night Orchard", area:"Orchard highlands", art:"canyon", wings:4, seed:5, air:3, groundUnits:["jammer","howitzer","tank"],
+   call:"orchard", done:"dataSafe", primary:"Survey the highlands", asset:"Survey beacon", task:"survey", seconds:8,
+   brief:"Open a radio corridor for the survey crew. Clear the ridge sites and interceptors, then fly within range of the blue beacon above the highlands to collect its readings."},
+  {name:"Breakwater Dawn", area:"Outbound channel", art:"canyon", wings:5, seed:6, air:5, groundUnits:["tank","gun","howitzer"],
+   call:"blockade", done:"transportSafe", primary:"Escort the last transport", asset:"Last transport", task:"escort", seconds:14,
+   brief:"Cover Kaley’s last transport. Five enemy fighters and three ground units guard the channel. Clear both groups and escort the transport out."},
+  {name:"Low Tide",area:"Tidal flats",art:"canyon",wings:2,seed:7,air:2,groundUnits:["gun","tank","jammer"],
+   call:"tide",requires:"blockade",primary:"Recover the buoy",asset:"Rescue buoy",task:"salvage",seconds:2.5,
+   brief:"Clear the tidal flats. Make a low pass by the orange buoy to collect its data capsule, then deliver it to the coastal depot."},
+  {name:"Windward Run",area:"Windward cliffs",art:"canyon",wings:3,seed:8,air:4,groundUnits:["jammer","howitzer"],
+   call:"windward",requires:"tide",primary:"Join the rescue flight",asset:"Rescue One",task:"rendezvous",seconds:4,
+   brief:"Clear the cliffs for two rescue planes. Join Rescue One above the inlet, then climb to meet Rescue Two over the ridge."},
+  {name:"Crown Point",area:"Outer headland",art:"canyon",wings:4,seed:9,air:2,groundUnits:["jammer","jammer"],
+   call:"crown",requires:"windward",primary:"Defeat the Crown",asset:"Crown",task:"duel",seconds:1,
+   brief:"Two fighters and two shore jammers screen the Crown. Clear the screen, then face the flying wing over the headland. Expect a change of pace at half health."}
 ];
-
-const relayRoutes = [
-  ["Copper Narrows", "Crosswind corridor", 4, .13, "Four repeater stations are dark. Follow the swaying signals through the crosswind.", "The island clinic has a line to the mainland."],
-  ["Lantern Sound", "Coastal fog", 5, .065, "Trace five ferry signals through the sea mist and restore convoy communications.", "All five captains have checked in."],
-  ["Night Orchard", "Dusk patrol", 6, .065, "Reach six relay towers before the orchard disappears into dusk.", "The orchard crews have a signal to land by."],
-  ["Breakwater Dawn", "Evacuation corridor", 7, .065, "Reopen seven evacuation links around Kaley’s blockade. Recovery flight can catch one missed link.", "The last ferry is home. Everyone is accounted for."]
-];
-for (const [i, [name, area, count, drift, brief, reply]] of relayRoutes.entries()) {
-  sorties.push({name, area, brief, art: "canyon", wings: i+2, tint: ["#c88f57","#849cb4","#463459","#dfad91"][i],
-    tow: i===3, end: "Signals restored", voice: "dave", reply,
-    phases: Array.from({length:count}, (_,n)=>gate("Restore relay "+(n+1)+" / "+count,
-      Math.sin(n*2.1+i+1)*.63,Math.cos(n*1.7+i+1)*.47,
-      i===3 && n===0 ? "kaley" : "dave",
-      i===3 && n===0 ? "Turn home, Jason. This harbor is closed." : "Relay "+(n+1)+" ahead. Hold the signal in your sight.",
-      {drift,duration:i<2?3.7:4.3,relay:true}))
-  });
-}
+const sorties=missionCatalog.filter(m=>m.art!=="orbit");
+const mapNames={coast:"Bay",clinic:"Inlet",ferry:"Sound",orchard:"Ridge",blockade:"Harbor",tide:"Flats",windward:"Cliffs",crown:"Headland"};

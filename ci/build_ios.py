@@ -76,6 +76,13 @@ def main():
                 app = plistlib.loads(package.read(plist_paths[0]))
                 if app.get('UIDeviceFamily') != [1]: raise ValueError('Exported game must target iPhone only.')
                 if app.get('CFBundleIdentifier') != bundle: raise ValueError('Exported app ID mismatch.')
+                if app.get('CFBundleDisplayName') != 'Jet Force': raise ValueError('Exported game name mismatch.')
+                if (app.get('CFBundleShortVersionString'),app.get('CFBundleVersion')) != (version,number):
+                    raise ValueError('Exported version mismatch.')
+                prefix=plist_paths[0].rsplit('/',1)[0]+'/Web/'
+                for source in (ROOT/'game').iterdir():
+                    if source.suffix in {'.js','.css','.html'} and package.read(prefix+source.name) != source.read_bytes():
+                        raise ValueError('Exported gameplay file mismatch: '+source.name)
         finally:
             subprocess.run(['security','list-keychains','-d','user','-s',*previous],check=False)
             subprocess.run(['security','delete-keychain',str(keychain)],check=False)

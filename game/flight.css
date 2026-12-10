@@ -1,4 +1,6 @@
 :root{--paper:#edf2ee;--ink:#111c28;--gold:#ffb36f;--mint:#9befe3;--edge:#78929d52;--glass:#101e2cd9;color-scheme:dark;font:16px/1.42 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+#tally,#instruction{display:block;font-size:11px;color:#c4dcd8}#instruction{font-size:10px;margin-top:2px}
+#target{left:8px;top:0;width:54px;height:44px;background:#183541ed;border-color:#b6e2de}.face-buttons #action.locked{background:#9befb6}.face-buttons #action:disabled{color:#d3dedd;background:#394952;opacity:.85}#objectives{display:flex;flex-wrap:wrap;gap:4px}#objectives button{font-size:11px;min-height:32px;padding:5px 7px}#objectives button[aria-pressed=true]{border-color:var(--mint)}
 *{box-sizing:border-box}body{margin:0;background:#0b1421;color:var(--paper)}[hidden]{display:none!important}h1,h2,p{margin:0}
 button,select{font:inherit;color:inherit;min-height:44px;border:1px solid var(--edge);background:#1b2b39;border-radius:11px;padding:9px 14px}button{cursor:pointer;touch-action:manipulation;font-weight:650}button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
 button.primary{color:#13202a;background:linear-gradient(115deg,#ffc48a,#ffa86d);border:1px solid #ffd3a3}button:active{filter:brightness(.92)}
@@ -42,3 +44,102 @@ dialog{width:min(88vw,430px);max-height:85dvh;overflow:auto;background:#152532;b
 @media(max-height:480px) and (orientation:landscape){#brief{padding-top:5px;padding-bottom:8px}.mast{margin-bottom:5px}.brief-art{min-height:0}.briefing{min-height:calc(100dvh - 63px)}.brief-copy{gap:7px;padding:10px 16px}.pilot{padding-top:6px}.pilot img{width:32px;height:32px}.brief-copy label{margin-bottom:-4px}.brief-copy select,.brief-copy button{padding-block:5px}.brief-copy p{font-size:14px}}
 @media(max-width:650px) and (orientation:portrait){.briefing{grid-template-columns:1fr}.brief-art{min-height:200px}#brief{padding:10px 12px}.mast h1{font-size:22px}#comms{bottom:calc(137px + env(safe-area-inset-bottom));width:calc(100% - 28px)}}
 @media(max-width:750px) and (orientation:landscape){#comms{font-size:12px}#comms img{width:28px;height:28px}.flight-controls{left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right))}}
+
+.visually-hidden{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#telemetry{position:absolute;left:50%;top:var(--sight-y,41%);width:clamp(310px,56vw,550px);height:auto;transform:translate(-50%,-50%);pointer-events:none;overflow:visible;color:#a0ff9e;filter:drop-shadow(0 0 1px #0c2b24) drop-shadow(0 1px 1px #122f23)}
+#telemetry path,#telemetry circle{stroke:currentColor;fill:none;stroke-width:1.45;stroke-linejoin:round;stroke-linecap:round}
+#telemetry text{fill:currentColor;text-anchor:middle;font:650 14px ui-monospace,Menlo,Consolas,monospace;paint-order:stroke;stroke:#153f2c;stroke-width:2.3;stroke-linejoin:round}
+#telemetry .aux,#telemetry .caption,#pitchLadder text,#compassTicks text{font-size:10px}
+#telemetry .caption{letter-spacing:1.2px}#telemetry .flight-path{color:#baffad}
+#telemetry .low{fill:#ffcb7a}
+#hud>div:first-child{max-width:31%;padding:5px 8px}
+#objective{font-size:clamp(12px,1.7vw,16px)}
+#play #feedback,#play #warning{left:50%;right:auto;transform:translateX(-50%);max-width:48%;text-align:center;line-height:1.15}
+#play #feedback{top:auto;bottom:25%;font-size:10px;padding:3px 8px}
+#play #warning{top:13%;font-size:12px}
+#comms.ambient{width:auto;max-width:36%;border-color:#92afa44a;font-size:11px}
+#comms.ambient img{display:none}
+@media(max-width:650px) and (orientation:landscape){#hud>div:first-child{max-width:29%}#instruction{font-size:9px}}
+@media(orientation:portrait){#telemetry{width:92vw}#hud>div:first-child{max-width:61%}}
+.ui-icon{width:21px;height:21px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+#openRoster,#launch,.pause-nav button,#replay,#loadout button,#objectives button,.metric-row span,#guide p{display:flex;align-items:center;gap:9px}
+#launch{justify-content:center}.metric-row{display:flex;flex-wrap:wrap;gap:6px 15px}.metric-row span{gap:5px;font-size:13px;color:#d8e9e5}.metric-row .ui-icon{width:17px;color:#9dd9cd}
+#summary{font-size:clamp(18px,2.4vw,28px);line-height:1.15;font-weight:660;color:#fff}
+.modal{place-items:center;padding:8px max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));background:#091520a8}
+.modal>.pause-card{position:relative;width:min(510px,100%);max-height:100%;padding:14px;gap:10px;background:#132736;box-shadow:0 10px 45px #07131b77}
+.pause-head,.pause-body{display:flex;align-items:center;justify-content:space-between;gap:14px}.pause-head button{width:44px;padding:8px}.pause-body{align-items:stretch}
+.chart-wrap{position:relative;display:grid;align-content:center;justify-content:center;border:1px solid #486775;border-radius:10px;background:#133746;overflow:hidden;flex:1}
+#sectorMap{display:block;max-width:100%;width:min(57vw,230px);aspect-ratio:1}.north{position:absolute;left:9px;top:5px;font-size:11px;color:#d6eadf}
+.pause-nav{width:41%;display:grid;gap:5px}.pause-nav button{font-size:14px;border-radius:8px;min-height:44px;padding:6px 12px}
+#drawer{position:absolute;inset:0;background:#142938;padding:14px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}#drawer h3{margin:0;font-size:22px}
+#drawer .sheet-heading{margin-bottom:8px}#loadout,#objectives{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#loadout button,#objectives button{font-size:13px;min-height:44px;text-align:left;padding:5px 8px}.pause-card button[aria-pressed=true]:not(#mute){border-color:#94f1dc;background:#214c50}
+#loadout button:disabled{opacity:.55}#guide{display:grid;gap:9px}#guide p{font-size:14px;line-height:1.25}#guide svg,.pause-nav button:not(.primary) svg{color:#a2e7da}
+#stats .ui-icon{width:20px;color:#95ddcd;margin-bottom:5px}#endDetail:not(:empty){margin:-4px 0 15px;color:#e2ece9}
+.face-buttons #weaponCycle{width:85px;height:44px;right:143px;bottom:4px;border-radius:12px;background:#142b38f0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:10px;line-height:1.1}.face-buttons #weaponCycle .ui-icon{width:17px;height:17px}
+#shield.critical{color:#ffcb87;border-color:#ffa775}#warning.tracking{color:#ffedb4;background:#544127;border-color:#ffcb6c}
+@media(max-height:425px) and (orientation:landscape){.pause-card{font-size:14px}.modal>.pause-card{padding:9px 12px;gap:5px}.pause-nav{gap:3px}#sectorMap{width:min(57vw,210px)}}
+@media(max-width:740px){#comms{bottom:max(74px,env(safe-area-inset-bottom))}#comms.ambient{max-width:31%}}
+.speed-controls{position:relative;display:grid;grid-template-columns:44px 44px;pointer-events:auto;align-items:center;justify-items:stretch}
+.speed-controls button{min-height:44px;border-radius:12px;font-size:23px;padding:0;background:#142b38ee;color:#e2f8ef}
+#speedSet{position:absolute;bottom:48px;left:0;right:0;margin:auto;text-align:center;font-size:11px;background:#132937dc;border-radius:8px;width:max-content;padding:1px 7px}
+#killFeed{position:absolute;right:max(12px,env(safe-area-inset-right));top:33%;text-align:right;background:#291e24eb;color:#ffccc7;border-right:3px solid #ff776c;padding:5px 8px;font-size:12px;font-weight:700;white-space:pre-line;pointer-events:none}
+#missionInfo h4{font-size:18px;margin:6px 0}#pauseBrief,#confirmLeave p{font-size:14px;margin-bottom:12px}#askLeave,#leaveFlight{border-color:#c58882}#objectives .enemy .ui-icon{color:#ff867e}
+@media(max-width:700px) and (orientation:landscape){#comms{bottom:65px;max-width:35%}}
+#environment{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#hud{align-items:flex-start;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));top:max(6px,env(safe-area-inset-top))}
+#hud .objective-strip{display:inline-flex;align-items:center;gap:10px;padding:7px 10px;max-width:39%;background:#0e2130ec;border:1px solid #537378;border-radius:9px}
+#objective{font-size:13px;font-weight:670;line-height:1.2}#tally{font:650 12px ui-monospace,monospace;color:#abded2}
+.system-strip{display:flex;align-items:center;gap:4px;pointer-events:auto}
+.system-strip button,#hold{position:static;width:44px;height:44px;padding:8px;border-radius:10px;background:#112536e8;border:1px solid #6c8c96;display:grid;place-items:center}
+.system-strip .ui-icon{width:19px;height:19px}
+.health-unit{margin-right:4px;background:#102433e8;border:1px solid #587079;padding:5px 11px 6px 8px;border-radius:9px}
+.health-unit span{display:block;font-size:10px;line-height:1;font-weight:650;margin-bottom:4px}
+#health{width:51px;height:10px;border:1px solid #c2d3cf;padding:1px;position:relative;border-radius:2px;background:#27343f}
+#health:after{content:"";position:absolute;top:2px;right:-4px;height:4px;width:2px;background:#c2d3cf;border-radius:1px}
+#health i{display:block;height:100%;width:var(--hp,100%);background:#8be2ab;border-radius:1px;transition:width .18s}
+#health.damaged i{background:#ffd083}#health.critical i{background:#ff7871}
+.weapon-dock{display:grid;grid-template-columns:94px 76px;grid-template-rows:44px 46px;gap:3px;padding:4px;border:1px solid #7f999fa8;border-radius:13px;background:#102331ed;pointer-events:auto}
+.weapon-dock button,.weapon-dock #target{position:static;width:auto;height:auto;min-height:44px;border-radius:8px;background:#203948;border:1px solid #5c7a84;font-size:12px;padding:4px 6px;display:flex;align-items:center;justify-content:center;gap:5px}
+.weapon-dock #weaponCycle{grid-column:1/-1;color:#bce8e3;justify-content:flex-start;gap:9px}.weapon-dock #weaponCycle:after{content:"↻";margin-left:auto;color:#c5d3d7;font-size:16px}
+.weapon-dock #action{background:#ffbd81;color:#202932;font-weight:750}.weapon-dock #action:disabled{background:#34434b;color:#a3b1b5}.weapon-dock #action.locked{background:#a0e4b4}.weapon-dock .ui-icon{width:17px;height:17px}
+.speed-controls{grid-template-rows:44px 44px;gap:4px}
+.speed-controls #throttle{grid-column:1/-1;position:static;width:auto;height:44px;border-radius:10px;font-size:13px;padding:4px}
+#speedSet{bottom:96px}#play #feedback{bottom:29%}
+#settingsPane{display:grid;gap:10px}#settingsPane button{display:flex;align-items:center;gap:12px;width:100%;min-height:48px}
+.pause-head [data-pane=settingsPane]{width:auto;display:flex;align-items:center;gap:7px;font-size:13px}
+.flight-controls{gap:12px}
+.flight-controls #stick{flex:none}
+.right-actions{display:flex;gap:8px;align-items:flex-end;justify-content:flex-end;flex-wrap:wrap;flex:none;max-width:calc(50vw - 20px - env(safe-area-inset-right));margin-left:auto}
+.flight-controls #comms{position:static;transform:none;flex:1 1 0;min-width:0;width:auto;max-width:360px;margin:auto auto 0}
+.flight-controls #comms.ambient{flex:0 1 auto}
+@media(max-width:750px){.weapon-dock{grid-template-columns:75px 62px}.right-actions{gap:5px}}
+@media(max-width:640px){
+  .flight-controls #comms{position:absolute;bottom:calc(100% + 12px);left:0;right:0;max-width:min(320px,70vw);width:max-content;margin:0 auto}
+}
+@media(max-width:500px){.right-actions{flex-direction:column;align-items:flex-end;flex-wrap:nowrap}.right-actions .weapon-dock{grid-template-columns:minmax(44px,1fr) minmax(44px,1fr);width:min(150px,100%)}}
+.weapon-dock #action{width:auto;height:auto;min-width:44px;min-height:44px}
+#result.victory{justify-items:center;text-align:center;background:linear-gradient(180deg,#08172880,#0b1a2bd9),var(--scene) center/cover}
+.victory .result-content{display:grid;justify-items:center;gap:16px}
+#successMark{width:clamp(56px,16vmin,84px);height:auto}
+.victory .result-content h1{margin:0;font-size:clamp(32px,6vw,64px)}
+.victory .result-actions{margin:6px 0 0}
+#advance{display:inline-flex;align-items:center;justify-content:center;gap:10px}
+.victory #advance svg{order:1}
+#unlockTray{position:absolute;top:12px;left:12px;z-index:2}
+#unlockTray figure{display:flex;align-items:center;gap:8px;margin:0;border-radius:10px;padding:7px 12px 7px 8px;border:1px solid #76979d;background:#102632f2;color:#f5f8f2;text-align:left}
+#unlockTray figcaption{font-size:14px;font-weight:650}
+#unlockTray small{font-size:10px;letter-spacing:.06em;color:#9ddccc}
+.weapon-image{display:block;width:64px;height:32px;flex:none}
+#loadout .weapon-image{width:46px;height:25px}
+.brief-nav{display:flex;gap:6px;align-items:center}
+.brief-nav button{display:inline-flex;align-items:center;gap:7px}
+.area-route .cleared::after{content:"✓";color:#9fe4bd;font-size:10px;margin-left:3px}
+#areaDialog{width:min(92vw,560px)}
+.area-grid{display:grid;grid-template-columns:1.24fr 1fr;gap:12px;margin-top:14px}
+.area-grid>div{padding:12px;border:1px solid #547583;border-radius:12px;background:linear-gradient(145deg,#244754,#1b303b)}
+.area-grid h3{margin:8px 0 3px;font-size:16px}.area-grid p{font-size:12px;line-height:1.4;color:#d5e7e8;margin:0}
+.area-route{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.area-route button{min-width:0;padding:3px;min-height:32px;border:1px solid #64928f;background:#254d53;border-radius:7px;color:#fff}
+.area-route button:disabled{opacity:.5}.area-grid svg{width:100%;height:68px}
+#inland:not(.unlocked) svg{filter:grayscale(.9);opacity:.55}#inland.unlocked{border-color:#a9d8b5}

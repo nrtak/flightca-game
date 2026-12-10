@@ -24,7 +24,7 @@ final class GameViewController: UIViewController, WKNavigationDelegate {
         guard let index = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "Web") else {
             let message = UILabel(frame: view.bounds)
             message.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-            message.text = "Jet Force Alpha could not load. Please reinstall this build."
+            message.text = "Jet Force could not load. Please reinstall this build."
             message.textColor = .white
             message.textAlignment = .center
             message.numberOfLines = 0

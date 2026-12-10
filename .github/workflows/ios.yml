@@ -15,7 +15,7 @@ on:
         default: false
       version:
         description: App version
-        default: '0.1.0'
+        default: '0.3.0'
       build_number:
         description: Unique build number (blank uses workflow run number)
         required: false
@@ -39,7 +39,7 @@ jobs:
     env:
       SIGNED: ${{ inputs.signed || false }}
       UPLOAD: ${{ inputs.upload || false }}
-      APP_VERSION: ${{ inputs.version || '0.1.0' }}
+      APP_VERSION: ${{ inputs.version || '0.3.0' }}
       BUILD_NUMBER: ${{ inputs.build_number || github.run_number }}
       IOS_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID }}
       APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
@@ -62,8 +62,9 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: python3 ci/upload_testflight.py
       - uses: actions/upload-artifact@v4
+        if: success() && !inputs.upload
         with:
-          name: CabinCrew-iOS-${{ github.run_number }}
+          name: Jet-Force-iOS-${{ github.run_number }}
           path: |
             build/*.zip
             build/ipa/*.ipa
