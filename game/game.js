@@ -1,6 +1,12 @@
 const $=id=>document.getElementById(id);
 let missionIndex=0,flight=null,running=false,paused=false,frame=0,previous=0;
 const keys=new Set(),stick={id:null,x:0,y:0};
+const stickCurves={fine:.75,balanced:.42,quick:0};
+let stickResponse="fine";
+try{
+  const saved=localStorage.getItem("jet-force-stick-response");
+  if(Object.hasOwn(stickCurves,saved))stickResponse=saved;
+}catch{}
 let drag=null,boostPress=null,boostLatched=false,actionPointer=null;
 const mission=()=>sorties[missionIndex];
 function show(id){for(const key of ["brief","play","result"])$(key).hidden=key!==id;}
@@ -228,8 +234,8 @@ function impact(o,damage=1){
 }
 function advanceSimulation(dt){
   const s=flight,w=s.world,p=w.player,m=mission();s.clock+=dt;
-  const turn=limit((drag?.dx||stick.x)+Number(keys.has("ArrowRight"))-Number(keys.has("ArrowLeft")),-1,1);
-  const vertical=limit((drag?.dy||stick.y)+Number(keys.has("ArrowDown"))-Number(keys.has("ArrowUp")),-1,1);
+  const turn=limit((drag?drag.dx:stick.x)+Number(keys.has("ArrowRight"))-Number(keys.has("ArrowLeft")),-1,1);
+  const vertical=limit((drag?drag.dy:stick.y)+Number(keys.has("ArrowDown"))-Number(keys.has("ArrowUp")),-1,1);
   const wasReturning=w.returning;moveJet(w,turn,vertical,s.boost,dt);
   if(w.crashed){s.shields=0;finish(false);return;}
   moveContacts(s,dt,m);
@@ -317,11 +323,19 @@ function tick(now){
   while(dt>1e-7&&running){const step=Math.min(dt,1/30);advanceSimulation(step);dt-=step;}
   if(running){renderFlight();frame=requestAnimationFrame(tick);}
 }
+function touchSteering(x,y){
+  const length=Math.hypot(x,y);
+  if(length<=.09)return {x:0,y:0};
+  const travel=limit((length-.09)/.91,0,1),curve=stickCurves[stickResponse];
+  const gain=travel*(1-curve+curve*travel)/length;
+  return {x:x*gain,y:y*gain};
+}
 function aimStick(e){
-  const el=$("stick"),cap=$("stickCap"),b=el.getBoundingClientRect(),r=(b.width-cap.offsetWidth)/2;
-  const x=(e.clientX-b.left-b.width/2)/r,y=(e.clientY-b.top-b.height/2)/r,len=Math.hypot(x,y),mag=limit((len-.1)/.9,0,1);
-  stick.x=len?x/len*mag:0;stick.y=len?y/len*mag:0;
-  cap.style.transform="translate("+x/Math.max(1,len)*r+"px,"+y/Math.max(1,len)*r+"px)";
+  const el=$("stick"),cap=$("stickCap"),width=el.clientWidth;
+  const x=(e.clientX-stick.startX)/(width*.48),y=(e.clientY-stick.startY)/(width*.48);
+  const input=touchSteering(x,y);stick.x=input.x;stick.y=input.y;
+  const travel=(width-cap.offsetWidth)/2/Math.max(1,Math.hypot(x,y));
+  cap.style.transform="translate("+x*travel+"px,"+y*travel+"px)";
 }
 function releaseStick(){
   const el=$("stick"),id=stick.id;stick.id=null;stick.x=stick.y=0;
@@ -337,7 +351,8 @@ function releaseControls(){
 }
 $("stick").onpointerdown=e=>{
   if(!running||paused||drag||stick.id!==null)return;
-  stick.id=e.pointerId;$("stick").setPointerCapture(e.pointerId);$("stick").classList.add("active");aimStick(e);
+  stick.id=e.pointerId;stick.startX=e.clientX;stick.startY=e.clientY;
+  $("stick").setPointerCapture(e.pointerId);$("stick").classList.add("active");aimStick(e);
 };
 $("stick").onpointermove=e=>{if(e.pointerId===stick.id)aimStick(e);};
 $("stick").onpointerup=$("stick").onpointercancel=$("stick").onlostpointercapture=e=>{if(e.pointerId===stick.id)releaseStick();};
@@ -351,7 +366,8 @@ canvas.onpointerdown=e=>{
 canvas.onpointermove=e=>{
   if(drag?.id!==e.pointerId)return;
   const range=Math.max(50,Math.min(canvas.clientWidth,canvas.clientHeight)*.22);
-  drag.dx=limit((e.clientX-drag.x)/range,-1,1);drag.dy=limit((e.clientY-drag.y)/range,-1,1);
+  const input=touchSteering((e.clientX-drag.x)/range,(e.clientY-drag.y)/range);
+  drag.dx=input.x;drag.dy=input.y;
 };
 canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null;};
 function updateBoost(){
@@ -465,6 +481,11 @@ window.addEventListener("keyup",e=>{keys.delete(e.key);if(!running)return;if(e.c
 window.addEventListener("blur",pauseFlight);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)pauseFlight();});
 $("mute").onclick=()=>{flightAudio.toggle();updateMute();};
+$("stickResponse").value=stickResponse;
+$("stickResponse").onchange=e=>{
+  stickResponse=e.target.value;
+  try{localStorage.setItem("jet-force-stick-response",stickResponse);}catch{}
+};
 $("toggleChatter").onclick=()=>{chatterOn=!chatterOn;try{localStorage.setItem("jet-force-chatter",chatterOn?"on":"off");}catch{}updateMute();};
 iconLabel($("settings"),"gear","");iconLabel($("hold"),"pause","");
 iconLabel($("target"),"target","Target");

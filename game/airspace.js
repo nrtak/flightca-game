@@ -101,7 +101,8 @@ function moveJet(world,turn,vertical,boost,dt){
   }
   const goalBank=turn*.88;
   p.pitch=wrapAngle(p.pitch-vertical*1.10*dt);
-  p.bank+=(goalBank-p.bank)*(1-Math.exp(-4.9*dt));
+  const rollingOut=Math.abs(goalBank)<Math.abs(p.bank)||p.bank*goalBank<0;
+  p.bank+=(goalBank-p.bank)*(1-Math.exp(-(rollingOut?11:4.9)*dt));
   p.speed+=((boost?208:p.cruise??116)-p.speed)*(1-Math.exp(-1.65*dt));
   p.heading=wrapAngle(p.heading+p.bank*1.35*Math.cos(p.pitch)*dt);
   const horizontal=Math.cos(p.pitch)*p.speed*dt;

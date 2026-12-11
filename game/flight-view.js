@@ -359,8 +359,11 @@ function renderFlight(){
   const ret=visiblePoint(cam,guided?aheadOf(p,current&&locked?distance3(p,current):gunReach):trace.end);
   if(ret){
     const overlay=document.getElementById("telemetry");
-    overlay.style.left=ret.x.toFixed(2)+"px";
-    overlay.style.setProperty("--sight-y",ret.y.toFixed(2)+"px");
+    const center=visiblePoint(cam,aheadOf(p,gunReach));
+    overlay.style.left=center.x.toFixed(2)+"px";
+    overlay.style.setProperty("--sight-y",center.y.toFixed(2)+"px");
+    const units=440/overlay.clientWidth;
+    document.getElementById("gunsight").setAttribute("transform","translate("+((ret.x-center.x)*units)+" "+((ret.y-center.y)*units)+")");
   }
   const nose=visiblePoint(cam,aheadOf(p,gunMuzzle)),width=Math.min(h*.65,w*.42),roll=p.bank*.4;
   const noseOffset=width*art.jet.naturalHeight/Math.max(1,art.jet.naturalWidth)*.49;
