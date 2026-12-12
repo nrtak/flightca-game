@@ -1,0 +1,236 @@
+/* Mission selection and in-flight menus share the same surface and accent. */
+:root {
+  font-family: Oxanium, system-ui, sans-serif;
+  --menu-surface: #11222c;
+  --menu-row: #192e39;
+  --menu-line: #a1c4c42e;
+  --menu-accent: #b5f3d2;
+  --menu-muted: #b7cbd0;
+}
+
+#brief {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  max-width: none;
+  min-height: 100dvh;
+  padding: max(8px,env(safe-area-inset-top)) max(6vw,env(safe-area-inset-right)) max(6vh,env(safe-area-inset-bottom)) max(6vw,env(safe-area-inset-left));
+}
+#cover {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background-color: #143346;
+  background-position: center 48%;
+  background-size: cover;
+}
+#cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg,#081925e6 2%,#0d22347d 40%,transparent 76%),
+              linear-gradient(0deg,#081924f5 0%,#0b233452 32%,transparent 69%,#09192385);
+}
+#briefPilot {
+  position:absolute; z-index:-1; top: max(65px,13%); bottom:0; right:0; width:35%;
+  margin:0; overflow:hidden; pointer-events:none;
+  background:linear-gradient(110deg,#a2c9c7 0 14%,#f2e8d9 14% 20%,#fff6eb 65%,#d7dfd8);
+  clip-path:polygon(16% 0,100% 0,100% 100%,0 100%);
+}
+#pilotArt {position:absolute;top:1%;left:54%;transform:translateX(-50%);width:auto;height:130%;max-width:none;mix-blend-mode:multiply;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 94%,transparent),linear-gradient(transparent,#000 4%);mask-composite:intersect;}
+#briefPilot figcaption {position:absolute;right:5%;bottom:6%;display:grid;gap:1px;padding:6px 15px;background:#152e3bf5;border-left:3px solid #96eed6;color:white;line-height:1.1;}
+#pilotName {font-size:clamp(17px,2.8vw,29px);}
+#pilotRole {font-size:12px;color:#b5e8dc;}
+.mast { margin: 0; min-height: 54px; border-bottom: 1px solid #e1f6ff55; }
+.mast h1 { font-size: clamp(21px,3.3vw,42px); gap: .30em; color: white; font-weight: 800; letter-spacing: .03em; transform: skewX(-8deg); }
+.mast em { color: var(--menu-accent); }
+.wing-mark { background: var(--menu-accent); }
+.brief-nav { gap: clamp(4px,2vw,22px); }
+.brief-nav button {
+  border: 0;
+  padding: 0 9px;
+  border-radius: 5px;
+  background: #091b254d;
+  color: #fff;
+  font-size: 14px;
+}
+.brief-nav .ui-icon { width: 17px; height: 17px; }
+.mission-hero { align-self: end; margin: clamp(20px,8vh,74px) 0 clamp(15px,4vh,36px); }
+.mission-intro { max-width: 60%; }
+#area, .pause-head small {
+  color: var(--menu-accent);
+  font-size: clamp(10px,1.2vw,13px);
+  font-weight: 720;
+  letter-spacing: .12em;
+}
+#missionName {
+  margin: .12em 0 .1em;
+  font-size: clamp(41px,min(7.8vw,15vh),100px);
+  line-height: .99;
+  letter-spacing: -.055em;
+  color: #fbfffc;
+  text-wrap: balance;
+}
+#summary { font-size: clamp(14px,2vw,23px); font-weight: 500; color: #e5f0f1; line-height: 1.4; }
+.mission-steps {display:grid;gap:5px;}
+.mission-steps>div {display:flex;align-items:center;gap:8px;font-size:clamp(12px,1.7vw,17px);line-height:1.23;}
+.mission-steps .ui-icon {flex:none;width:18px;height:18px;}
+.mission-steps .goal-preview {flex:none;width:48px;height:30px;border-radius:5px;background:#263f49;border:1px solid #91b6bd6b;}
+[data-symbol=target] .ui-icon {color:#ff978a;}
+[data-symbol=objective] .ui-icon {color:#97eafa;}
+[data-symbol=recorder] .ui-icon {color:#ffca80;}
+#missionInfo button {margin:4px 5px 4px 0;}
+#trackRecorder {color:#ffcf83;}
+#trackReadout[data-kind=bonus] {--track:#ffca80;}
+#trackReadout[data-kind=primary] {--track:#97eafa;}
+#trackReadout[data-kind=bonus] .track-symbol {width:13px;height:9px;border:2px solid currentColor;color:#ffca80;transform:none;background:transparent;border-radius:2px;}
+#hud .objective-strip {flex-direction:column;align-items:flex-start;gap:1px;}
+#tally {white-space:normal;font-size:11px;}
+.launch-bar { display: flex; align-items: center; gap: clamp(16px,3vw,40px); }
+#launch, .pause-head #resume {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  color: #102b2c;
+  background: var(--menu-accent);
+  border: 0;
+  border-radius: 8px;
+  min-height: 48px;
+  padding: 0 21px;
+  font-weight: 700;
+}
+#launch .ui-icon { order: 1; }
+#briefStats { align-items: center; gap: clamp(10px,2vw,25px); }
+#briefStats span { white-space: nowrap; color: #eef5f2; }
+#briefStats .ui-icon { color: var(--menu-accent); }
+@media (orientation:landscape) and (max-width:760px) {
+  #briefStats {display:none;}
+}
+#unlockTray { top: max(74px,calc(env(safe-area-inset-top) + 60px)); left: max(6vw,env(safe-area-inset-left)); }
+#unlockTray figure { background: #112c35f5; border-color: #b5f3d24f; }
+
+#brief dialog, .modal>.pause-card {
+  padding: 0;
+  background: var(--menu-surface);
+  border: 1px solid var(--menu-line);
+  border-radius: 16px;
+  color: #f4f8f3;
+  box-shadow: 0 18px 70px #06172066;
+}
+#brief dialog[open] { display: flex; flex-direction: column; }
+#brief dialog {
+  width: min(88vw,640px);
+  max-height: min(85dvh,600px);
+  overflow: hidden;
+}
+#brief dialog::backdrop, #pausePanel { background: #071724c9; }
+.sheet-heading, .pause-head {
+  flex: none;
+  padding: 10px 18px;
+  min-height: 56px;
+  border-bottom: 1px solid var(--menu-line);
+}
+.sheet-heading button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  color: white;
+  font: 24px/1 system-ui,sans-serif;
+  background: transparent;
+}
+.sheet-heading h2,.pause-head h2,#drawer h3 { font-size: clamp(21px,3vw,31px); line-height: 1.1; letter-spacing: -.042em; }
+.sheet-content, .drawer-content { overflow: auto; overscroll-behavior: contain; padding: 12px 18px 18px; }
+.region-heading { display: flex; align-items: center; justify-content: space-between; margin: 0 0 6px; gap: 8px; }
+.region-heading h3,#inland h3 { font-size: 15px; margin: 0; }
+#coastProgress,#formation,#areaState { font-size: 13px; color: var(--menu-muted); }
+#areaRoute { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 4px 12px; }
+#areaRoute button, #objectives button, #loadout button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 46px;
+  padding: 7px 9px;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid var(--menu-line);
+  border-radius: 4px;
+  background: transparent;
+  color: #f3f7f4;
+  font-size: 14px;
+}
+.mission-number { color: var(--menu-muted); font-variant-numeric: tabular-nums; font-size: 11px; }
+#areaRoute button>.ui-icon { margin-left: auto; flex-shrink: 0; width: 16px; }
+#areaRoute button small { color: var(--menu-muted); font-size: 11px; font-weight: 450; letter-spacing: 0; text-transform: none; }
+#areaRoute button[aria-current=true],#objectives button[aria-pressed=true],#loadout button[aria-pressed=true] { background: #20453f; color: var(--menu-accent); }
+#areaRoute button:disabled,#loadout button:disabled { color: #aabdc1; opacity: .78; cursor: default; }
+#inland { display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--menu-line); padding-top: 12px; margin-top: 12px; }
+#inland svg { width: 58px; height: 34px; }
+#areaState { margin: 0; }
+#formation { margin: 0 0 8px; }
+#roster { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+.crew-card { min-height: 64px; }
+.crew-card img { width: 46px; height: 46px; border-radius: 9px; }
+.crew-card div { font-weight: 650; }
+.crew-card span { font-weight: 450; }
+
+.modal>.pause-card { width: min(92vw,620px); max-height: 95dvh; gap: 0; overflow: hidden; }
+.pause-head { align-items: center; gap: 12px; }
+.pause-head small { margin-bottom: 3px; }
+.pause-head #resume { width: auto; min-height: 44px; font-size: 14px; gap: 8px; }
+.pause-body { display: grid; grid-template-columns: minmax(150px,1.1fr) minmax(180px,1fr); align-items: stretch; padding: 14px 18px 18px; gap: 18px; }
+.chart-wrap { border: 0; border-radius: 9px; background: #11313e; min-width: 0; }
+#sectorMap { width: min(210px,50dvh); max-width: 100%; }
+#chartName { position: absolute; top: 6px; left: 8px; padding: 2px 5px; background: #102731df; border-radius: 3px; font-size: 11px; color: #e0edeb; }
+.pause-nav { display: grid; width: auto; gap: 0; align-content: center; }
+.pause-nav button,#settingsPane button {
+  display: flex; align-items: center; gap: 12px; min-height: 46px;
+  color: white; background: transparent; border: 0; border-bottom: 1px solid var(--menu-line);
+  border-radius: 0; padding: 7px 6px; text-align: left; font-size: 15px;
+}
+.pause-nav button .ui-icon,#settingsPane .ui-icon { color: var(--menu-accent); }
+.pause-nav button::after,#settingsPane [data-pane]::after { content: "›"; margin-left: auto; color: var(--menu-muted); font-size: 20px; }
+#drawer { display: flex; flex-direction: column; overflow: hidden; padding: 0; background: var(--menu-surface); }
+#drawer .sheet-heading { display: flex; align-items: center; justify-content: flex-start; gap: 3px; padding: 5px 12px; margin: 0; }
+.drawer-content { flex: 1; min-height: 0; touch-action: pan-y; }
+#settingsPane { gap: 0; }
+.stick-setting { min-height: 50px; color: white; font-weight: 600; letter-spacing: 0; text-transform: none; padding: 0 6px; border-bottom: 1px solid var(--menu-line); }
+.stick-setting select { padding: 4px 8px; border: 0; background: var(--menu-row); color: var(--menu-accent); }
+#drawer #settingsPane button[aria-pressed] { background: transparent; border-color: var(--menu-line); }
+#settingsPane button[aria-pressed]::after {
+  content: ""; width: 36px; height: 22px; margin-left: auto; border-radius: 14px;
+  background: radial-gradient(circle at 11px 50%,#dce6e4 0 7px,transparent 8px),#415661;
+}
+#settingsPane button[aria-pressed=true]::after { background: radial-gradient(circle at 25px 50%,#153e32 0 7px,transparent 8px),var(--menu-accent); }
+#guide { gap: 0; }
+#guide p { padding: 8px 4px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--menu-line); }
+#guide .ui-icon { flex: none; }
+#askLeave,#leaveFlight { color: #ffc1ab; background: transparent; border-color: #d89c8755; }
+
+@media (orientation:portrait) {
+  #briefPilot {top: max(68px,10%); height:38%; bottom:auto; width:75%;}
+  #pilotArt {height:140%;}
+  .mission-intro { max-width: 100%; }
+  .launch-bar { flex-direction: column-reverse; align-items: stretch; gap: 16px; }
+  #briefStats { justify-content: space-between; }
+  .pause-body { grid-template-columns: 1fr; gap: 6px; }
+  #sectorMap { width: min(155px,24dvh); }
+  #areaRoute,#roster { grid-template-columns: 1fr; }
+}
+@media (max-height:350px) and (orientation:landscape) {
+  .pause-head { padding-block: 5px; }
+  .pause-body { padding-block: 6px; }
+  .mast { min-height: 46px; }
+  #unlockTray { top: 60px; }
+}
+@media (max-width:370px) {
+  .brief-nav { gap: 0; }
+  .brief-nav button { padding: 0 6px; }
+  .brief-nav .ui-icon { display: none; }
+}

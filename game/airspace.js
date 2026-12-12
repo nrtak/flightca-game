@@ -69,8 +69,6 @@ function makeSector(m) {
     world.boss={...center,baseX:center.x,baseZ:center.z,y:500,id:"crown",name:"Crown",kind:"air",boss:true,
       size:132,hp:12,maxHp:12,angle:0,fireIn:5,fast:false};
   }
-  const rec=route(-970,-310);
-  world.recorder={...rec,y:Math.max(230,groundAt(world,rec.x,rec.z)+90),kind:"bonus",id:"bonus",name:"Flight recorder"};
   const landmarks=world.space?
     [["Array Six","array",-950,610],["Kepler Dock","dock",1640,-880],["Meridian Array","array",520,1940],["Outer Dock","dock",-1600,-1320]]:
     [["West Ridge","village",-960,470],["East Harbor","port",800,1050],["South Field","airfield",-1610,-1390],["Summit Station","observatory",1260,-1070],["North Point","village",240,2260]];
@@ -78,6 +76,11 @@ function makeSector(m) {
     const center=route(x,z),altitude=world.space?200+i*55:groundAt(world,center.x,center.z);
     return {...center,name,kind,y:altitude};
   });
+  const landmark=world.places.find(o=>o.kind===(world.space?"dock":"airfield"));
+  const approach=route(0,200);
+  const rx=landmark.x+approach.x,rz=landmark.z+approach.z;
+  world.recorder={x:rx,z:rz,y:world.space?landmark.y+90:groundAt(world,rx,rz)+120,
+    kind:"bonus",id:"bonus",name:"Flight recorder",size:80,landmark:landmark.name};
   world.landmarks=[];
   for(let i=0;i<56;i++){
     const ang=i*2.39996+m.seed*.4,r=440+((i*839)%3230),x=r*Math.sin(ang),z=r*Math.cos(ang);
@@ -85,6 +88,27 @@ function makeSector(m) {
     world.landmarks.push({x,z,y:world.space?90+(i*173)%810:surface,kind:world.space?"rock":surface>8?"tower":"buoy",size:10+(i*13)%34});
   }
   return world;
+}
+// Rotate the wing and nose in aircraft coordinates, including at a vertical pitch.
+function aerobaticTurn(p,turn,vertical,dt){
+  const ch=Math.cos(p.heading),sh=Math.sin(p.heading),cp=Math.cos(p.pitch),sp=Math.sin(p.pitch);
+  const roll=p.bank+turn*3.05*dt,cb=Math.cos(roll),sb=Math.sin(roll);
+  const up={x:ch*sb-sh*sp*cb,y:cp*cb,z:-sh*sb-ch*sp*cb};
+  const f={x:sh*cp,y:sp,z:ch*cp};
+  const a=-vertical*1.10*dt,c=Math.cos(a),s=Math.sin(a);
+  const x=f.x*c+up.x*s,y=f.y*c+up.y*s,z=f.z*c+up.z*s;
+  const flat=Math.hypot(x,z);
+  let pitch=Math.atan2(y,flat),heading=p.heading;
+  if(flat>1e-8){
+    heading=Math.atan2(x,z);
+    if(Math.abs(wrapAngle(heading-p.heading))>Math.PI/2){
+      heading=wrapAngle(heading+Math.PI);pitch=wrapAngle(Math.PI-pitch);
+    }
+  }
+  const ux=up.x*c-f.x*s,uy=up.y*c-f.y*s,uz=up.z*c-f.z*s;
+  const hsin=Math.sin(heading),hcos=Math.cos(heading);
+  p.bank=Math.atan2(ux*hcos-uz*hsin,uy*Math.cos(pitch)-(ux*hsin+uz*hcos)*Math.sin(pitch));
+  p.heading=heading;p.pitch=pitch;
 }
 function moveJet(world,turn,vertical,boost,dt){
   if(world.crashed)return;
@@ -95,16 +119,24 @@ function moveJet(world,turn,vertical,boost,dt){
     const inward=Math.atan2(-p.x,-p.z);
     const safePitch=p.y<groundAt(world,p.x,p.z)+230?.38:0;
     // Recover upright along the current ground track before steering back in.
+    if(Math.cos(p.pitch)<0)p.bank=wrapAngle(p.bank+Math.PI);
     p.heading=trackHeading(p);p.pitch=trackPitch(p);
     turn=limit(wrapAngle(inward-p.heading)*2.4,-1,1);
     vertical=limit((p.pitch-safePitch)*2,-1,1);
   }
-  const goalBank=turn*.88;
-  p.pitch=wrapAngle(p.pitch-vertical*1.10*dt);
-  const rollingOut=Math.abs(goalBank)<Math.abs(p.bank)||p.bank*goalBank<0;
-  p.bank+=(goalBank-p.bank)*(1-Math.exp(-(rollingOut?11:4.9)*dt));
+  const steep=Math.abs(Math.sin(p.pitch));
+  if(steep>.84)p.steepRoll=true;
+  if(world.returning||(steep<.56&&Math.abs(turn)<.12&&Math.abs(vertical)<.12))p.steepRoll=false;
+  if(!world.returning&&(p.aerobatic||p.steepRoll)){
+    aerobaticTurn(p,turn,vertical,dt);
+  }else{
+    const goalBank=turn*.88;
+    p.pitch=wrapAngle(p.pitch-vertical*1.10*dt);
+    const rollingOut=Math.abs(goalBank)<Math.abs(p.bank)||p.bank*goalBank<0;
+    p.bank=wrapAngle(p.bank+wrapAngle(goalBank-p.bank)*(1-Math.exp(-(rollingOut?11:4.9)*dt)));
+    p.heading=wrapAngle(p.heading+p.bank*1.35*Math.cos(p.pitch)*dt);
+  }
   p.speed+=((boost?208:p.cruise??116)-p.speed)*(1-Math.exp(-1.65*dt));
-  p.heading=wrapAngle(p.heading+p.bank*1.35*Math.cos(p.pitch)*dt);
   const horizontal=Math.cos(p.pitch)*p.speed*dt;
   p.x+=Math.sin(p.heading)*horizontal;p.z+=Math.cos(p.heading)*horizontal;
   const d=Math.hypot(p.x,p.z);
@@ -112,7 +144,6 @@ function moveJet(world,turn,vertical,boost,dt){
   p.y+=Math.sin(p.pitch)*p.speed*dt;
   if(p.y>=bounds.ceiling||(world.space&&p.y<=0)){
     p.y=limit(p.y,0,bounds.ceiling);
-    p.heading=trackHeading(p);p.pitch=0;
   }
   const floor=groundAt(world,p.x,p.z);
   if(!world.space&&p.y<=floor+2){
@@ -201,17 +232,21 @@ function moveContacts(s,dt,m){
   }
   for(const f of w.fighters){
     if(f.hp<=0)continue;
+    const lastY=f.y,lastX=f.x,lastZ=f.z;
     if(f.boss){
       f.angle+=dt*(f.fast?.27:.15);
       f.x=f.baseX+530*Math.sin(f.angle);f.z=f.baseZ+320*Math.cos(f.angle);
       const height=(f.fast?690:480)+Math.sin(f.angle*2)*95;
       f.y+=limit(height-f.y,-75,75)*dt;
-      f.heading=Math.atan2(530*Math.cos(f.angle),-320*Math.sin(f.angle));continue;
+      f.heading=Math.atan2(530*Math.cos(f.angle),-320*Math.sin(f.angle));
+    }else{
+      const a=t*.18+f.angle;
+      f.x=f.baseX+Math.sin(a)*245;f.z=f.baseZ+Math.cos(a)*205;
+      f.y=Math.max(groundAt(w,f.x,f.z)+84,350+70*Math.sin(a*.73+f.angle)+60*f.angle);
+      f.heading=Math.atan2(Math.cos(a)*245,-Math.sin(a)*205);
     }
-    const a=t*.18+f.angle;
-    f.x=f.baseX+Math.sin(a)*245;f.z=f.baseZ+Math.cos(a)*205;
-    f.y=Math.max(groundAt(w,f.x,f.z)+84,350+70*Math.sin(a*.73+f.angle)+60*f.angle);
-    f.heading=Math.atan2(Math.cos(a)*245,-Math.sin(a)*205);
+    f.bank=(f.boss?.24:.38)+.16*Math.sin(f.angle+t*.18);
+    if(dt>0)f.flightPitch=limit(Math.atan2(f.y-lastY,Math.hypot(f.x-lastX,f.z-lastZ)),-.35,.35);
   }
   const a=w.primary, track=w.route, t0=t*.074;
   const moving=m.task==="escort"||m.task==="recover";

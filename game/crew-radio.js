@@ -26,7 +26,7 @@ const crewCalls = {
   lastShield: ["tay", "That hit us hard. She's barely holding together!"],
   killMara: ["mara", "Good shot! Saw that one go."],
   killJason: ["jason", "Yes! That's one down."],
-  killTay: ["tay", "You got it! Signal's gone."],
+  killTay: ["tay", "All right, signal’s gone."],
   killDave: ["dave", "Good hit. That's confirmed."],
   killKaley: ["kaley", "Nice shot. That's one less."],
   back: ["dave", "You're right on the edge out there. Come on back."],

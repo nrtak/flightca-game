@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#0b1421"><title>Jet Force</title>
-<link rel="stylesheet" href="flight.css"></head>
+<link rel="stylesheet" href="flight.css"><link rel="stylesheet" href="menus.css"></head>
 <body><main>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none">
 <defs>
@@ -30,60 +30,53 @@
   </symbol>
 </defs></svg>
 <section id="brief">
-<header class="mast"><h1><i class="wing-mark" aria-hidden="true"></i>Jet <em>Force</em></h1><nav class="brief-nav"><button id="openAreas">Area map</button><button id="openRoster">Flight crew</button></nav></header>
-<div class="briefing"><div class="brief-art" id="cover"><img id="heroJet" alt=""><div id="unlockTray" hidden></div><div class="cover-title"><small id="area"></small><h2 id="missionName"></h2></div></div>
-<div class="brief-copy"><label for="mission">Mission</label><select id="mission"></select><p id="summary"></p>
-<div id="briefStats" class="metric-row"></div><div class="pilot"><img id="lead" alt=""><div><b>Jason</b><span id="formation"></span></div></div>
-<button id="launch" class="primary">Launch sortie <span aria-hidden="true">↗</span></button></div></div>
-<dialog id="areaDialog" aria-labelledby="areaTitle"><div class="sheet-heading"><h2 id="areaTitle">Area map</h2><button id="closeAreas" aria-label="Close area map">×</button></div>
-<div class="area-grid"><div><div class="area-route" id="areaRoute" aria-label="Coastal missions"></div><h3>Coastal Reach</h3><p id="coastProgress"></p></div>
-<div id="inland"><svg viewBox="0 0 140 62" aria-hidden="true"><path d="M0 55 34 15 51 34 77 4 140 55Z" fill="#5b8589"/><path d="m21 31 13-16 13 15-9-3-5 3-3-3zm42-11L77 4l23 23-17-7-6 4-5-7z" fill="#d6eee2"/><path d="m0 56 42-18 24 12 40-20 34 25v7H0z" fill="#3a585e"/></svg><h3>Inland Reach</h3><p id="areaState"></p></div></div></dialog>
-<dialog id="crewDialog"><div class="sheet-heading"><h2>Flight crew</h2><button id="closeRoster" aria-label="Close flight crew">×</button></div><div id="roster"></div></dialog></section>
+<div id="cover" aria-hidden="true"></div>
+<figure id="briefPilot"><img id="pilotArt" alt=""><figcaption><b id="pilotName"></b><span id="pilotRole"></span></figcaption></figure>
+<header class="mast"><h1><i class="wing-mark" aria-hidden="true"></i>Jet <em>Force</em></h1><nav class="brief-nav" aria-label="Mission navigation"><button id="openAreas" aria-haspopup="dialog">Missions</button><button id="openRoster" aria-haspopup="dialog">Crew</button></nav></header>
+<div class="mission-hero"><div class="mission-intro"><small id="area"></small><h2 id="missionName"></h2><div id="summary" class="mission-steps" aria-label="Mission plan"></div></div><div id="unlockTray" hidden></div></div>
+<footer class="launch-bar"><button id="launch" class="primary">Launch mission</button><div id="briefStats" class="metric-row"></div></footer>
+<dialog id="areaDialog" aria-labelledby="areaTitle"><div class="sheet-heading"><h2 id="areaTitle">Missions</h2><button id="closeAreas" aria-label="Close missions">×</button></div>
+<div class="sheet-content"><div class="region-heading"><h3>Coastal Reach</h3><span id="coastProgress"></span></div><div id="areaRoute" aria-label="Coastal missions"></div>
+<div id="inland"><svg viewBox="0 0 140 62" aria-hidden="true"><path d="M0 55 34 15 51 34 77 4 140 55Z" fill="#5b8589"/><path d="m21 31 13-16 13 15-9-3-5 3-3-3zm42-11L77 4l23 23-17-7-6 4-5-7z" fill="#d6eee2"/><path d="m0 56 42-18 24 12 40-20 34 25v7H0z" fill="#3a585e"/></svg><div><h3>Inland Reach</h3><p id="areaState"></p></div></div></div></dialog>
+<dialog id="crewDialog" aria-labelledby="crewTitle"><div class="sheet-heading"><h2 id="crewTitle">Flight crew</h2><button id="closeRoster" aria-label="Close flight crew">×</button></div><div class="sheet-content"><p id="formation"></p><div id="roster"></div></div></dialog></section>
 <section id="play" hidden aria-label="Flight">
 <canvas id="environment" aria-hidden="true"></canvas>
-<canvas id="scope" tabindex="0" aria-label="Flight view. Steer with the left stick or drag on the left. The right controls handle speed and weapons. On a keyboard, arrows steer, plus and minus change speed, T selects a target, Space fires, Shift boosts, and Escape pauses."></canvas>
+<canvas id="scope" tabindex="0" aria-label="Flight view. Steer with the left stick or drag on the left. Pitch direction is adjustable in Settings. On a keyboard, arrows steer, plus and minus change speed, T selects a target, Space fires the gun, M launches a locked missile, Shift boosts, and Escape pauses."></canvas>
 <div id="hud"><div class="objective-strip"><b id="objective"></b><span id="tally"></span></div>
+<div id="trackReadout" role="group" aria-label="Selected contact"><div><span class="track-symbol" aria-hidden="true"></span><b id="trackName"></b></div><div class="track-detail"><span id="trackState"></span><span id="trackRange"></span></div></div>
 <div class="system-strip"><div class="health-unit"><span>Health</span><div id="health" role="meter" aria-label="Aircraft health" aria-valuemin="0" aria-valuemax="100"><i></i></div></div>
 <button id="settings" aria-label="Flight settings"></button><button id="hold" aria-label="Pause flight"></button></div></div>
 <span id="instruction" class="visually-hidden"></span>
 <svg id="telemetry" viewBox="0 0 440 230" role="group" aria-label="Flight instruments">
-<defs><clipPath id="ladderWindow"><rect x="-62" y="-45" width="124" height="90"/></clipPath><clipPath id="compassWindow"><rect x="-83" y="-20" width="166" height="36"/></clipPath></defs>
-<g transform="translate(220 43)">
-  <g clip-path="url(#compassWindow)"><g id="compassTicks"></g></g>
-  <path d="M-3 7 L0 3 L3 7"/><text id="heading" y="-22" aria-label="Heading"></text>
-</g>
 <g transform="translate(220 115)">
-  <g clip-path="url(#ladderWindow)"><g id="pitchLadder"></g></g>
-  <g class="flight-path" id="gunsight"><circle r="4"/><path d="M-13 0 H-4 M4 0 H13 M0 -4 V-10"/></g>
+  <g class="flight-path" id="gunsight"><circle r="3.8"/><path d="M-10 0 H-5 M5 0 H10 M0 -5 V-8"/></g>
 </g>
-<g transform="translate(63 115)">
-  <path d="M19 -11 H-36 V11 H19 L26 0 Z"/><text id="airspeed" x="-6" y="5" aria-label="Speed in knots"></text>
-  <text class="caption" y="-19">SPEED</text><text class="aux" y="32">BANK <tspan id="bank" aria-label="Bank"></tspan></text>
-</g>
-<g transform="translate(377 115)">
-  <path d="M-30 0 L-23 -11 H49 V11 H-23 Z"/><text id="altitude" x="11" y="5" aria-label="Altitude in feet"></text>
-  <text class="caption" y="-19">ALT</text><text class="aux" id="aglLine" y="32">AGL <tspan id="clearance" aria-label="Ground clearance"></tspan></text>
-</g>
-<text class="aux" x="220" y="174">PITCH <tspan id="pitch" aria-label="Pitch"></tspan></text>
 </svg>
+<dl id="instruments" aria-label="Flight instruments">
+  <div><dt>SPD</dt><dd id="airspeed" aria-label="Speed in knots"></dd></div>
+  <div><dt>ALT</dt><dd id="altitude" aria-label="Altitude in feet"></dd></div>
+  <div><dt>HDG</dt><dd id="heading" aria-label="Heading"></dd></div>
+  <div><dt>Bank</dt><dd id="bank"></dd></div>
+  <div><dt>Pitch</dt><dd id="pitch"></dd></div>
+  <div id="aglLine"><dt>AGL</dt><dd id="clearance" aria-label="Ground clearance"></dd></div>
+</dl>
 <span id="navigation" class="visually-hidden"></span>
 <div id="feedback" role="status"></div><div id="killFeed" role="status" hidden></div><div id="warning" role="alert" hidden>Incoming fire</div>
 <div class="flight-controls">
 <div id="stick" role="group" aria-label="Flight stick"><span class="stick-cross"></span><span id="stickCap"></span></div>
 <div id="comms" role="status"></div>
 <div class="right-actions" role="group" aria-label="Right-hand actions">
-<div class="speed-controls" role="group" aria-label="Cruise speed"><button id="throttle" aria-pressed="false">Boost</button><button id="slower" aria-label="Decrease speed">−</button><span id="speedSet">226 kt</span><button id="faster" aria-label="Increase speed">+</button></div>
-<div class="weapon-dock" role="group" aria-label="Weapons"><button id="weaponCycle" aria-label="Change weapon"></button><button id="target" aria-label="Select next target">Target</button><button id="action" class="primary">Fire</button></div></div></div>
+<div class="speed-controls" role="group" aria-label="Throttle"><button id="slower" aria-label="Slow down"><span aria-hidden="true">−</span>Slower</button><button id="faster" aria-label="Speed up"><span aria-hidden="true">+</span>Faster</button><button id="throttle" aria-pressed="false">Boost</button><span id="speedSet" aria-label="Commanded speed"></span></div>
+<div class="weapon-dock" role="group" aria-label="Weapons"><button id="target" aria-label="Select next target">Target</button><button id="launchMissile"><b>Missile</b><span id="missileStatus"></span></button><button id="action" class="primary">Fire gun</button></div></div></div>
 <div id="pausePanel" class="modal" role="dialog" aria-modal="true" aria-labelledby="pausedTitle" hidden><div class="pause-card">
-<header class="pause-head"><h2 id="pausedTitle">Paused</h2><button data-pane="settingsPane" aria-label="Settings">Settings</button></header>
-<div class="pause-body"><div class="chart-wrap"><canvas id="sectorMap" width="360" height="360" role="img"></canvas><span class="north">N ↑</span></div>
-<div class="pause-nav"><button id="resume" class="primary">Resume</button>
-<button data-pane="contacts">Targets</button><button data-pane="loadout">Weapons</button><button data-pane="guide">Controls</button><button id="exit" data-pane="missionInfo">Mission info</button></div></div>
-<section id="drawer" hidden><header class="sheet-heading"><h3 id="drawerTitle"></h3><button id="closeDrawer" aria-label="Close panel">×</button></header>
+<header class="pause-head"><div><small>Flight paused</small><h2 id="pausedTitle"></h2></div><button id="resume" class="primary">Resume</button></header>
+<div class="pause-body"><div class="chart-wrap"><canvas id="sectorMap" width="360" height="360" role="img"></canvas><span id="chartName"></span></div>
+<nav class="pause-nav" aria-label="Flight tools"><button data-pane="contacts">Targets</button><button data-pane="loadout">Weapons</button><button id="exit" data-pane="missionInfo">Mission info</button><button data-pane="settingsPane">Settings</button></nav></div>
+<section id="drawer" hidden aria-labelledby="drawerTitle"><header class="sheet-heading"><button id="closeDrawer" aria-label="Back">‹</button><h3 id="drawerTitle"></h3></header><div class="drawer-content">
 <div id="contacts" hidden><div id="objectives" aria-label="Choose a target or objective"></div></div><div id="loadout" hidden></div><div id="guide" hidden></div>
-<div id="missionInfo" hidden><h4 id="pauseMissionName"></h4><p id="pauseBrief"></p><button id="askLeave">Leave mission…</button></div>
-<div id="settingsPane" hidden><label class="stick-setting" for="stickResponse">Stick response<select id="stickResponse"><option value="fine">Fine</option><option value="balanced">Balanced</option><option value="quick">Quick</option></select></label><button id="mute" aria-label="Sound"></button><button id="toggleChatter"></button></div>
-<div id="confirmLeave" hidden><p>Leave this flight? Progress in this sortie will be lost.</p><button id="stayFlight" class="primary">Keep flying</button><button id="leaveFlight">Leave mission</button></div></section>
+<div id="missionInfo" hidden><h4 id="pauseMissionName"></h4><div id="pauseBrief" class="mission-steps"></div><button id="trackMission">Track mission objective</button><button id="trackRecorder">Track optional recorder</button><button id="askLeave">Leave mission…</button></div>
+<div id="settingsPane" hidden><label class="stick-setting" for="flyingStyle">Flight controls<select id="flyingStyle"><option value="assisted">Assisted turns</option><option value="aerobatic">Aerobatic rolls</option></select></label><label class="stick-setting" for="pitchMode">Pitch<select id="pitchMode"><option value="pull">Pull to climb</option><option value="push">Push to climb</option></select></label><label class="stick-setting" for="stickResponse">Stick response<select id="stickResponse"><option value="fine">Fine</option><option value="balanced">Balanced</option><option value="quick">Quick</option></select></label><button id="mute" aria-label="Sound"></button><button id="toggleChatter"></button><button data-pane="guide">Controls</button></div>
+<div id="confirmLeave" hidden><p>Progress in this flight will be lost.</p><button id="stayFlight" class="primary">Keep flying</button><button id="leaveFlight">Leave mission</button></div></div></section>
 </div></div></section>
 <section id="result" hidden aria-labelledby="outcome"><div class="result-content"><svg id="successMark" viewBox="0 0 64 64" aria-hidden="true" hidden><circle cx="32" cy="32" r="28" fill="#153d40" stroke="#87e4ca" stroke-width="2"/><path d="m18 32 10 10 19-21" fill="none" stroke="#aff5d9" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><small id="debriefTitle"></small><h1 id="outcome"></h1><div id="flightReport"><p id="endDetail"></p><div id="stats"></div><div id="report"></div></div><div class="result-actions"><button id="advance" class="primary">Next Mission</button><button id="replay">Fly again</button></div></div></section>
-</main><script src="missions.js"></script><script src="crew-radio.js"></script><script src="airspace.js"></script><script src="flight-systems.js"></script><script src="sector-map.js"></script><script src="scenery.js"></script><script src="flight-view.js"></script><script src="flight-audio.js"></script><script src="game.js"></script></body></html>
+</main><script src="missions.js"></script><script src="crew-radio.js"></script><script src="airspace.js"></script><script src="flight-systems.js"></script><script src="sector-map.js"></script><script src="scenery.js"></script><script src="flight-view.js"></script><script src="aircraft.js"></script><script src="flight-audio.js"></script><script src="game.js"></script></body></html>

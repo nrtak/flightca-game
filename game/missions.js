@@ -34,3 +34,16 @@ const missionCatalog = [
 ];
 const sorties=missionCatalog.filter(m=>m.art!=="orbit");
 const mapNames={coast:"Bay",clinic:"Inlet",ferry:"Sound",orchard:"Ridge",blockade:"Harbor",tide:"Flats",windward:"Cliffs",crown:"Headland"};
+const recorderRange=260;
+const objectiveRange=m=>({recover:250,survey:390,salvage:300,rendezvous:380}[m.task]||620);
+function finalTask(m,leg=0){
+  switch(m.task){
+    case "escort": return "Follow the "+m.asset.toLowerCase();
+    case "link": return "Link to the clinic transmitter";
+    case "survey": return "Scan three survey beacons";
+    case "salvage": return leg?"Deliver the capsule to the depot":"Collect the rescue buoy’s capsule";
+    case "rendezvous": return "Join Rescue "+(leg?"Two":"One");
+    case "duel": return "Defeat the Crown";
+    default: return m.primary;
+  }
+}

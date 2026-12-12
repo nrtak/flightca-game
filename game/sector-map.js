@@ -14,7 +14,7 @@ function drawChart(world,selected){
   g.strokeStyle="#a4d3df25";g.lineWidth=1;g.beginPath();
   for(let n=1;n<8;n++){const k=n*side/8;g.moveTo(0,k);g.lineTo(side,k);g.moveTo(k,0);g.lineTo(k,side);}g.stroke();
   g.setLineDash([4,4]);g.strokeStyle="#c9e4d0aa";g.beginPath();g.arc(mid,mid,r,0,TAU);g.stroke();g.setLineDash([]);
-  g.font="600 17px system-ui";g.textBaseline="middle";
+  g.font="600 17px Oxanium, system-ui";g.textBaseline="middle";
   for(const place of world.places){
     const [x,y]=coord(place.x,place.z);g.fillStyle="#e5d6b2";g.fillRect(x-2,y-2,4,4);
     g.textAlign=x>mid?"right":"left";g.lineWidth=3;g.strokeStyle="#132e39";
@@ -23,7 +23,9 @@ function drawChart(world,selected){
   for(const o of [...world.fighters,...world.sites,...(world.boss?[]:[world.primary]),world.recorder]){
     if(o.hp===0||(o.kind==="bonus"&&flight?.world===world&&flight.bonus))continue;
     const [x,y]=coord(o.x,o.z);g.fillStyle=o.hp?"#ff9c86":o.kind==="primary"?"#80fff1":"#ffd174";
-    g.beginPath();g.arc(x,y,o.kind==="primary"?5:3,0,TAU);g.fill();
+    if(o.kind==="bonus")recorderCase(g,x,y,8);
+    else if(o.kind==="primary"){g.save();g.translate(x,y);g.rotate(Math.PI/4);g.fillRect(-4,-4,8,8);g.restore();}
+    else {g.beginPath();g.arc(x,y,3,0,TAU);g.fill();}
     if(o.id===selected){g.strokeStyle="#fff";g.lineWidth=2;g.strokeRect(x-6,y-6,12,12);}
   }
   const p=world.player,[x,y]=coord(p.x,p.z);g.save();g.translate(x,y);g.rotate(trackHeading(p));

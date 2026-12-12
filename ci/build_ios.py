@@ -3,6 +3,18 @@ from pathlib import Path
 import base64, datetime, json, os, plistlib, re, shutil, subprocess, tempfile, zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
+MIN_IOS_SDK = 27
+
+def require_ios_sdk(version, source):
+    if not re.fullmatch(r'[0-9]+(?:\.[0-9]+)*', version) or int(version.split('.')[0]) < MIN_IOS_SDK:
+        raise ValueError(f'{source}: expected iOS SDK {MIN_IOS_SDK} or later, got {version!r}.')
+
+def verify_archive_sdk(app):
+    sdk_name = app.get('DTSDKName','')
+    if app.get('DTPlatformName') != 'iphoneos' or not sdk_name.startswith('iphoneos'):
+        raise ValueError(f'Expected an iPhone device SDK in the exported app, got {sdk_name!r}.')
+    require_ios_sdk(sdk_name.removeprefix('iphoneos'), 'Exported iPhone app')
+
 def run(*args, capture=False):
     return subprocess.run(args, cwd=ROOT, check=True, stdout=subprocess.PIPE if capture else None).stdout
 def required(key):
@@ -20,6 +32,14 @@ def main():
     bundle = required('IOS_BUNDLE_ID') if signed else os.environ.get('IOS_BUNDLE_ID') or 'com.example.cabincrew'
     if not re.fullmatch(r'[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+){2,}', bundle) or (signed and bundle.startswith('com.example.')):
         raise ValueError('Choose a real reverse-domain bundle ID for signed builds.')
+    xcode = run('xcodebuild','-version',capture=True).decode().strip()
+    match = re.match(r'Xcode (\d+)\b', xcode)
+    if not match or int(match[1]) < 27:
+        raise ValueError(f'Expected Xcode 27 or later, got {xcode!r}.')
+    sdk = 'iphoneos' if signed else 'iphonesimulator'
+    sdk_version = run('xcrun','--sdk',sdk,'--show-sdk-version',capture=True).decode().strip()
+    require_ios_sdk(sdk_version, sdk)
+    print(f'{xcode}\n{sdk} SDK {sdk_version}', flush=True)
     run('xcodegen','generate','--spec','ios/project.json')
     output = ROOT / 'build'
     output.mkdir(exist_ok=True)
@@ -74,6 +94,7 @@ def main():
                 plist_paths = [name for name in package.namelist() if re.fullmatch(r'Payload/[^/]+\.app/Info\.plist', name)]
                 if len(plist_paths) != 1: raise ValueError('Expected one main app property list.')
                 app = plistlib.loads(package.read(plist_paths[0]))
+                verify_archive_sdk(app)
                 if app.get('UIDeviceFamily') != [1]: raise ValueError('Exported game must target iPhone only.')
                 if app.get('CFBundleIdentifier') != bundle: raise ValueError('Exported app ID mismatch.')
                 if app.get('CFBundleDisplayName') != 'Jet Force': raise ValueError('Exported game name mismatch.')

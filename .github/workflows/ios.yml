@@ -34,7 +34,7 @@ jobs:
           python3 ci/prepare_ios.py
   build:
     needs: checks
-    runs-on: macos-26
+    runs-on: xcode-27
     environment: ios
     env:
       SIGNED: ${{ inputs.signed || false }}

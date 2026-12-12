@@ -22,22 +22,27 @@ const availableWeapons=()=>armory.filter(item=>item.wins<=victories.size);
 function equip(id){
   const weapon=availableWeapons().find(item=>item.id===id);
   if(!weapon)return;
-  flight.weapon=weapon;flight.firing=false;flight.lockTime=0;updateHud();
+  if(weapon.family==="missile"){
+    if(flight.missile!==weapon)flight.lockTime=0;
+    flight.missile=weapon;
+  }else{
+    flight.weapon=weapon;flight.firing=false;
+  }
+  updateHud();
 }
-function cycleWeapon(){
-  const items=availableWeapons(),i=items.indexOf(flight.weapon);
-  equip(items[(i+1)%items.length].id);
-}
-function missileLocked(s){return s.weapon.family==="missile"&&s.lockTime>=s.weapon.lock&&s.ammo>0;}
+function missileLocked(s){return s.lockTime>=s.missile.lock&&s.ammo>0;}
 function updateLock(s,dt){
-  const o=selectedContact(),w=s.weapon;
-  if(w.family!=="missile"||!s.ammo||!canEngage(s.world,o)){s.lockTime=0;return;}
+  const o=selectedContact(),w=s.missile;
+  if(!s.ammo||!canEngage(s.world,o)){s.lockTime=0;return;}
   const wasLocked=missileLocked(s);
   s.lockTime=Math.min(w.lock,s.lockTime+dt);
   if(!wasLocked&&missileLocked(s))flightAudio.sound("lock");
 }
 
 const iconPaths={
+  objective:"M12 2l10 10-10 10L2 12z M10 12h4m-2-2v4",
+  recorder:"M3 7h18v13H3z M8 7V4h8v3 M6 16l5-6m1 6 5-6",
+  lock:"M6 11h12v10H6z M8 11V8a4 4 0 0 1 8 0v3",check:"m4 12 5 5L20 6",
   pause:"M8 5v14M16 5v14",
   crew:"M3 20v-2c0-3 2-5 6-5s6 2 6 5v2 M14 13c4-1 7 1 7 5v2 M12 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M16 4a3 3 0 1 1 0 6",
   jet:"M12 2l2 7 7 6v2l-8-3v5l2 2-3-1-3 1 2-2v-5l-8 3v-2l7-6z",
