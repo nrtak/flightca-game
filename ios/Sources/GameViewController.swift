@@ -23,7 +23,6 @@ final class GameViewController: UIViewController, WKNavigationDelegate {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        NotificationCenter.default.addObserver(self, selector: #selector(pauseGame), name: UIApplication.willResignActiveNotification, object: nil)
         guard let index = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "Web") else {
             let message = UILabel(frame: view.bounds)
             message.autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -39,9 +38,28 @@ final class GameViewController: UIViewController, WKNavigationDelegate {
         webView.loadFileURL(index, allowingReadAccessTo: directory)
     }
 
-    @objc private func pauseGame() {
-        webView.evaluateJavaScript("if (typeof pauseFlight === 'function') pauseFlight();", completionHandler: nil)
+    func pauseGame() {
+        webView?.evaluateJavaScript("if (typeof pauseFlight === 'function') pauseFlight();", completionHandler: nil)
     }
+
+    #if targetEnvironment(simulator)
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        guard let marker = ProcessInfo.processInfo.environment["JET_FORCE_LAUNCH_CHECK"] else { return }
+        let check = """
+        (() => {
+            const button = document.getElementById('launch');
+            const pilot = document.getElementById('pilotArt');
+            return button?.getBoundingClientRect().width > 0 && typeof button.onclick === 'function'
+                && pilot?.naturalWidth > 0 && document.getElementById('missionName').innerText.length > 0;
+        })()
+        """
+        webView.evaluateJavaScript(check) { result, error in
+            guard error == nil, result as? Bool == true else { return }
+            let flag = FileManager.default.temporaryDirectory.appendingPathComponent(marker)
+            try? Data("ready".utf8).write(to: flag, options: .atomic)
+        }
+    }
+    #endif
 
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         guard let url = navigationAction.request.url, url.isFileURL, let directory = gameDirectory else {
@@ -55,5 +73,4 @@ final class GameViewController: UIViewController, WKNavigationDelegate {
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask { .landscape }
     override var prefersStatusBarHidden: Bool { true }
 
-    deinit { NotificationCenter.default.removeObserver(self) }
 }

@@ -15,6 +15,12 @@ def verify_archive_sdk(app):
         raise ValueError(f'Expected an iPhone device SDK in the exported app, got {sdk_name!r}.')
     require_ios_sdk(sdk_name.removeprefix('iphoneos'), 'Exported iPhone app')
 
+def verify_scene(app):
+    manifest = app.get('UIApplicationSceneManifest', {})
+    configs = manifest.get('UISceneConfigurations', {}).get('UIWindowSceneSessionRoleApplication', [])
+    if not configs or configs[0].get('UISceneDelegateClassName') != 'CabinCrew.SceneDelegate':
+        raise ValueError('Missing or unresolved iPhone game scene delegate.')
+
 def run(*args, capture=False):
     return subprocess.run(args, cwd=ROOT, check=True, stdout=subprocess.PIPE if capture else None).stdout
 def required(key):
@@ -46,6 +52,9 @@ def main():
     common = ['xcodebuild','-project','ios/CabinCrew.xcodeproj','-scheme','CabinCrew','-configuration','Release', f'PRODUCT_BUNDLE_IDENTIFIER={bundle}',f'MARKETING_VERSION={version}',f'CURRENT_PROJECT_VERSION={number}']
     if not signed:
         run(*common,'-sdk','iphonesimulator','-destination','generic/platform=iOS Simulator','-derivedDataPath','build/simulator','CODE_SIGNING_ALLOWED=NO','build')
+        simulator_app = output / 'simulator/Build/Products/Release-iphonesimulator/CabinCrew.app'
+        verify_scene(plistlib.loads((simulator_app / 'Info.plist').read_bytes()))
+        run('python3', 'ci/check_launch.py', str(simulator_app), bundle)
         shutil.make_archive(str(output / 'CabinCrew-simulator'),'zip',output / 'simulator/Build/Products/Release-iphonesimulator')
         return
     team = required('APPLE_TEAM_ID')
@@ -95,6 +104,7 @@ def main():
                 if len(plist_paths) != 1: raise ValueError('Expected one main app property list.')
                 app = plistlib.loads(package.read(plist_paths[0]))
                 verify_archive_sdk(app)
+                verify_scene(app)
                 if app.get('UIDeviceFamily') != [1]: raise ValueError('Exported game must target iPhone only.')
                 if app.get('CFBundleIdentifier') != bundle: raise ValueError('Exported app ID mismatch.')
                 if app.get('CFBundleDisplayName') != 'Jet Force': raise ValueError('Exported game name mismatch.')
