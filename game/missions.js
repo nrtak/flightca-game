@@ -4,7 +4,7 @@ const cast = {
 };
 
 const missionCatalog = [
-  {name:"Glass Canyon", area:"Lighthouse Bay", art:"canyon", wings:1, seed:1, air:3, groundUnits:["tank","gun","howitzer","jammer"],
+  {name:"First Response", area:"Lighthouse Bay", art:"canyon", wings:1, seed:1, air:3, groundUnits:["tank","gun","howitzer","jammer"],
    call:"coast", done:"safe", primary:"Escort the relay plane", asset:"Relay plane", task:"escort", seconds:10,
    brief:"Escort the relay plane to Lighthouse Bay. Three enemy fighters patrol above a tank, a field gun, a howitzer and a jammer. Clear them in any order, then join the relay plane."},
   {name:"Halo Drift", area:"Outer orbit", art:"orbit", wings:2, seed:2, air:3, groundUnits:["jammer","jammer","jammer"],

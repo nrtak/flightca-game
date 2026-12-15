@@ -20,6 +20,12 @@ function drawChart(world,selected){
     g.textAlign=x>mid?"right":"left";g.lineWidth=3;g.strokeStyle="#132e39";
     const lx=x+(x>mid?-6:6);g.strokeText(place.name,lx,y-8);g.fillText(place.name,lx,y-8);
   }
+  if(world.harbor&&flight?.approach){
+    const [x,y]=coord(world.harbor.x,world.harbor.z);
+    g.strokeStyle="#9bf8fd";g.lineWidth=3;g.beginPath();
+    g.moveTo(x-7,y-2);g.lineTo(x,y+3);g.lineTo(x+7,y-2);g.stroke();
+    g.textAlign="center";g.fillStyle="#bafffe";g.fillText("Harbor",x,y+21);
+  }
   for(const o of [...world.fighters,...world.sites,...(world.boss?[]:[world.primary]),world.recorder]){
     if(o.hp===0||(o.kind==="bonus"&&flight?.world===world&&flight.bonus))continue;
     const [x,y]=coord(o.x,o.z);g.fillStyle=o.hp?"#ff9c86":o.kind==="primary"?"#80fff1":"#ffd174";

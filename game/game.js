@@ -13,7 +13,7 @@ try{
 }catch{}
 let drag=null,boostPress=null,boostLatched=false,actionPointer=null;
 const mission=()=>sorties[missionIndex];
-function show(id){for(const key of ["brief","play","result"])$(key).hidden=key!==id;}
+function show(id){for(const key of ["brief","takeoff","play","result"])$(key).hidden=key!==id;}
 function portrait(who){const img=new Image();img.src=art[who].src;img.alt="";return img;}
 const crewExchanges=[
   ["wingCheck","wingReply"],["relayCheck","relayReply"],["wingPosition","wingCopy"],["traffic","trafficReply"],
@@ -88,15 +88,16 @@ function showPlan(container,m,s=null){
   const location=s?s.world.recorder.landmark:"South Field";
   const entries=[["target",clear], [m.task==="duel"?"target":"objective",stage+detail],
     ["recorder",s?.bonus?"Optional recorder recovered":"Optional recorder · Fly within "+recorderRange+" m at "+location+" runway"]];
+  if(s?.approach)entries.unshift(["jet","Reach the harbor · Follow the blue chevron"]);
   container.replaceChildren(...entries.map(([icon,label],i)=>{
     const row=document.createElement("div");iconLabel(row,icon,label);row.dataset.symbol=icon;
-    if(i===1)row.append(objectivePortrait(m,s?.leg));
+    if(i===(s?.approach?2:1))row.append(objectivePortrait(m,s?.leg));
     return row;
   }));
 }
 function selectMission(index,rewards=[]){
   if(!sorties[index]||!missionAvailable(sorties[index]))return;
-  flightAudio.stop();missionIndex=index;const m=mission();
+  stopTransmission();flightAudio.stop();missionIndex=index;const m=mission();
   $("cover").style.backgroundImage="url("+art[m.art].src+")";
   const speaker=crewCalls[m.call][0];
   $("pilotArt").src=art["brief-"+speaker].src;
@@ -111,7 +112,7 @@ function selectMission(index,rewards=[]){
   }));$("unlockTray").hidden=!rewards.length;
   $("briefStats").replaceChildren(...[["jet",m.air+" fighters"],["site",m.groundUnits.length+" ground"],["missile",missileStock+" missiles"]].map(([icon,label])=>{
     const el=document.createElement("span");iconLabel(el,icon,label);return el;
-  }));show("brief");
+  }));setBriefView(m.call==="coast"?"route":"standard");show("brief");
 }
 function launch(){
   if(!missionAvailable(mission()))return;
@@ -123,14 +124,18 @@ function launch(){
     selected:world.fighters[0].id,weapon:armory[0],missile:armory[2],ammo:missileStock,missileCooldown:0,lockTime:0,enemyTracking:false,
     enginePower:.35,brakeSetback:0,
     callQueue:["ready"],chatterAt:12,reply:null,ambient:false,killNotices:[]};
+  if(m.call==="coast"){
+    flight.approach=true;flight.selected="harbor";flight.callQueue=[];
+    world.harbor={x:0,y:310,z:400,id:"harbor",kind:"harbor",name:"Harbor"};
+  }
   moveContacts(flight,0,m);running=true;paused=false;previous=0;show("play");
   $("pausePanel").hidden=true;$("warning").hidden=true;$("feedback").textContent="";$("killFeed").hidden=true;
-  flightAudio.start(m.art);flightAudio.setPhase("duel");radio(m.call);updateHud();
+  flightAudio.start(m.art);flightAudio.setPhase(flight.approach?"cruise":"duel");radio(flight.approach?"distress":m.call);updateHud();
   canvas.focus({preventScroll:true});renderFlight();frame=requestAnimationFrame(tick);
 }
 function objectives(){
   const w=flight.world;
-  return [...w.fighters.filter(o=>o.hp>0),...w.sites.filter(o=>o.hp>0),...(w.boss?[]:[w.primary]),...(flight.bonus?[]:[w.recorder])];
+  return [...(flight.approach?[w.harbor]:[]),...w.fighters.filter(o=>o.hp>0),...w.sites.filter(o=>o.hp>0),...(w.boss?[]:[w.primary]),...(flight.bonus?[]:[w.recorder])];
 }
 function selectedContact(){return objectives().find(o=>o.id===flight.selected);}
 function selectTarget(id){flight.selected=id;flight.firing=false;flight.lockTime=0;updateHud();}
@@ -140,6 +145,7 @@ function nextTarget(){
 }
 function suggestTarget(){
   const s=flight,w=s.world,p=w.player;
+  if(s.approach)return selectTarget("harbor");
   const candidates=objectives().filter(o=>s.ready&&!w.boss?o.kind==="primary":o.hp>0);
   candidates.sort((a,b)=>distance3(p,a)-distance3(p,b));
   selectTarget(candidates[0]?.id||"primary");
@@ -155,6 +161,11 @@ function updateHud(){
   const boss=s.ready&&w.boss;
   $("objective").textContent=!s.ready?"Clear red targets":m.task==="survey"?"Scan "+w.primary.name.toLowerCase():finalTask(m,s.leg);
   $("tally").textContent=boss?Math.ceil(100*boss.hp/boss.maxHp)+"% HP":s.ready?objectiveRange(m)+" m · "+Math.floor(s.link/m.seconds*100)+"%":(m.air-s.air)+" air · "+(m.groundUnits.length-s.ground)+" ground";
+  if(s.approach){
+    $("objective").textContent="Distress call";
+    $("tally").textContent="Reach the harbor · "+(Math.hypot(p.x-w.harbor.x,p.z-w.harbor.z)/1000).toFixed(1)+" km";
+  }
+  $("play").classList.toggle("approach",!!s.approach);
   const hp=Math.round(s.shields*100/3),meter=$("health");
   meter.style.setProperty("--hp",hp+"%");meter.setAttribute("aria-valuenow",String(hp));meter.setAttribute("aria-valuetext",hp+" percent");
   meter.classList.toggle("critical",s.shields===1);meter.classList.toggle("damaged",s.shields===2);
@@ -184,7 +195,7 @@ function updateHud(){
     readout.classList.toggle("confirmed",locked);
     $("trackName").textContent=tagFor(o);
     $("trackRange").textContent=distance>=1000?(distance/1000).toFixed(1)+" km":Math.round(distance)+" m";
-    $("trackState").textContent=o.kind==="bonus"?"Fly within "+recorderRange+" m":o.kind==="primary"?(s.ready?(distance<objectiveRange(m)?"In range":"Close in"):"After clearance"):locked?"Locked":s.ammo&&inSight?"Acquiring":aimed===o?"In sight":"Selected";
+    $("trackState").textContent=o.kind==="harbor"?guidance(p,o):o.kind==="bonus"?"Fly within "+recorderRange+" m":o.kind==="primary"?(s.ready?(distance<objectiveRange(m)?"In range":"Close in"):"After clearance"):locked?"Locked":s.ammo&&inSight?"Acquiring":aimed===o?"In sight":"Selected";
   }
   const fireLabel="Fire "+s.weapon.name.toLowerCase();
   if($("action").textContent!==fireLabel)$("action").textContent=fireLabel;
@@ -196,7 +207,8 @@ function updateHud(){
   $("missileStatus").textContent=status+" · "+s.ammo;
   launcher.setAttribute("aria-label",s.missile.name+", "+status+", "+s.ammo+" remaining");
   let instruction="";
-  if(o?.kind==="primary")instruction=s.ready?(m.task==="recover"?"Stay within 250 m for pickup":m.task==="escort"?"Fly within 620 m to cover the approach":m.task==="survey"?"Close within 390 m to take a reading":"Stay within 620 m to link"):"Clear the air and surface contacts first";
+  if(o?.kind==="harbor")instruction="Follow Mara to the smoke over the harbor";
+  else if(o?.kind==="primary")instruction=s.ready?(m.task==="recover"?"Stay within 250 m for pickup":m.task==="escort"?"Fly within 620 m to cover the approach":m.task==="survey"?"Close within 390 m to take a reading":"Stay within 620 m to link"):"Clear the air and surface contacts first";
   else if(o?.kind==="bonus")instruction="Optional recorder by "+w.recorder.landmark+" · Fly within "+recorderRange+" m to collect automatically";
   else instruction=ready?"LOCKED · Tap Missile to launch":aimed?"IN SIGHT · "+tagFor(aimed):"Aim the sight at a hostile marker";
   if(o?.kind==="primary"&&s.ready&&w.stops)instruction=m.task==="salvage"?(s.leg?"Pass within 300 m of the depot":"Pass within 300 m of the buoy"):"Fly within 380 m of "+o.name;
@@ -209,6 +221,7 @@ function finish(win){
   $("result").style.setProperty("--scene","url("+art[m.art].src+")");flightAudio.stop();
   $("result").classList.toggle("victory",win);$("successMark").hidden=!win;
   $("debriefTitle").hidden=win;$("flightReport").hidden=win;$("replay").hidden=win;
+  showReturn(win&&m.call==="coast",s.bonus);
   if(win){
     const rewards=recordVictory(m),next=missionIndex+1;
     $("outcome").textContent="Mission Successful";iconLabel($("advance"),"arrow","Next Mission");
@@ -262,7 +275,7 @@ function impact(o,damage=1){
     queueRadio(site?"groundClear":"airClear");
   }
   if(s.air===m.air&&s.ground===m.groundUnits.length){
-    s.ready=true;s.callQueue=[...s.callQueue.filter(id=>id.startsWith("kill")),m.task,...s.callQueue.filter(id=>id==="bonus")];s.incoming=[];flightAudio.setPhase("cruise");
+    s.approach=false;s.ready=true;s.callQueue=[...s.callQueue.filter(id=>id.startsWith("kill")),m.task,...s.callQueue.filter(id=>id==="bonus")];s.incoming=[];flightAudio.setPhase("cruise");
     if(s.ambient)radio(s.callQueue.shift());
     if(m.task==="escort")s.escortStart={...s.world.primary};
     if(s.world.boss){
@@ -284,6 +297,11 @@ function advanceSimulation(dt){
   s.brakeSetback+=(setback-s.brakeSetback)*(1-Math.exp(-9*dt));
   if(w.crashed){s.shields=0;finish(false);return;}
   moveContacts(s,dt,m);
+  if(s.approach&&(Math.hypot(p.x-w.harbor.x,p.z-w.harbor.z)<760||s.air+s.ground>0)){
+    s.approach=false;flightAudio.setPhase("duel");
+    if(s.selected==="harbor")suggestTarget();
+    queueRadio("coast");queueRadio("ready");
+  }
   updateLock(s,dt);
   const edge=bounds.radius-Math.hypot(p.x,p.z);
   if(w.returning&&!wasReturning)urgentRadio("turnback");
@@ -469,7 +487,7 @@ function pauseFlight(){
   $("pausedTitle").textContent=mission().name;$("chartName").textContent=mapNames[mission().call]+" map";
   $("sectorMap").setAttribute("aria-label",mapNames[mission().call]+" map. "+flight.world.places.map(o=>o.name).join(", ")+". Selected target: "+selectedContact().name);
   $("objectives").replaceChildren(...objectives().map(o=>{
-    const b=document.createElement("button");b.classList.toggle("enemy",hostile(o));iconLabel(b,({air:"jet",site:"site",primary:"objective",bonus:"recorder"})[o.kind],(hostile(o)?"Enemy ":o.kind==="bonus"?"Optional ":"")+o.name+" · "+Math.round(distance3(flight.world.player,o))+" m");
+    const b=document.createElement("button");b.classList.toggle("enemy",hostile(o));iconLabel(b,({harbor:"objective",air:"jet",site:"site",primary:"objective",bonus:"recorder"})[o.kind],(hostile(o)?"Enemy ":o.kind==="bonus"?"Optional ":"")+o.name+" · "+Math.round(distance3(flight.world.player,o))+" m");
     b.setAttribute("aria-pressed",String(o.id===flight.selected));b.onclick=()=>{selectTarget(o.id);resumeFlight();};return b;
   }));$("resume").focus({preventScroll:true});
 }
@@ -518,7 +536,7 @@ $("trackMission").onclick=()=>{suggestTarget();resumeFlight();};
 function resumeFlight(){
   if(!running||!paused)return;paused=false;previous=0;$("pausePanel").hidden=true;
   document.querySelector(".flight-controls").inert=false;document.querySelector(".system-strip").inert=false;canvas.inert=false;
-  flightAudio.start(mission().art,flight.scorePosition);flightAudio.setPhase(flight.ready&&!flight.world.boss?"cruise":"duel");
+  flightAudio.start(mission().art,flight.scorePosition);flightAudio.setPhase(flight.approach||flight.ready&&!flight.world.boss?"cruise":"duel");
   if(flight.interruptedCall)radio(flight.interruptedCall);
   flight.interruptedCall=null;
   canvas.focus({preventScroll:true});frame=requestAnimationFrame(tick);
@@ -562,7 +580,7 @@ bindFlightTap("hold",pauseFlight);$("resume").onclick=resumeFlight;
 $("askLeave").onclick=()=>{activePane="confirmLeave";$("missionInfo").hidden=true;$("drawerTitle").textContent="Leave mission?";$("confirmLeave").hidden=false;$("stayFlight").focus();};
 $("stayFlight").onclick=resumeFlight;
 $("leaveFlight").onclick=()=>{running=false;paused=false;releaseControls();cancelAnimationFrame(frame);document.querySelector(".flight-controls").inert=false;document.querySelector(".system-strip").inert=false;canvas.inert=false;selectMission(missionIndex);};
-$("launch").onclick=launch;$("replay").onclick=launch;
+$("launch").onclick=()=>mission().call==="coast"?startTakeoff():launch();$("replay").onclick=launch;
 $("openAreas").onclick=()=>openAreas();$("closeAreas").onclick=()=>$("areaDialog").close();iconLabel($("openAreas"),"map","Missions");
 $("openRoster").onclick=()=>$("crewDialog").showModal();$("closeRoster").onclick=()=>$("crewDialog").close();
 for(const [key,[name,role]] of Object.entries(cast)){
@@ -571,3 +589,4 @@ for(const [key,[name,role]] of Object.entries(cast)){
 }
 const nextUncleared=sorties.findIndex(m=>missionAvailable(m)&&!victories.has(m.call));
 selectMission(Math.max(0,nextUncleared));
+initStory();

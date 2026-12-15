@@ -37,6 +37,10 @@ function makeSector(m) {
   const twist=(m.seed-1)*.72, cs=Math.cos(twist),sn=Math.sin(twist);
   const world={space:m.art==="orbit",islands:islandShapes.map(([x,z,w,l,h])=>[x*cs+z*sn,z*cs-x*sn,w,l,h]), fighters:[],sites:[]};
   const route=(x,z)=>({x:x*cs+z*sn,z:z*cs-x*sn});
+  if(m.call==="coast"){
+    world.islands[0][2]=540;world.islands[0][3]=1070;
+    world.islands[1][2]=530;world.islands[3][2]=525;
+  }
   const start=route(0,-1180);
   world.player={...start,y:390,heading:twist,pitch:0,bank:0,speed:116,cruise:116};
   world.wingmates=Array.from({length:m.wings},(_,i)=>{
@@ -57,7 +61,7 @@ function makeSector(m) {
       id:"air"+i,name:"Fighter "+(i+1),kind:"air",hp:2,fireIn:8+i*2});
   }
   const ferry=m.call==="ferry";
-  world.route=ferry?route(470,-330):route(-220,970);world.routeAngle=twist;
+  world.route=m.call==="coast"?route(420,830):ferry?route(470,-330):route(-220,970);world.routeAngle=twist;
   const home=ferry?route(-120,210):route(180,1800);
   world.home={...home,y:groundAt(world,home.x,home.z),kind:"home",size:48};
   world.primary={...world.route,y:380,kind:"primary",name:m.asset,id:"primary"};
@@ -252,6 +256,10 @@ function moveContacts(s,dt,m){
   const moving=m.task==="escort"||m.task==="recover";
   a.x=track.x+(moving?Math.sin(t0)*(m.task==="escort"?480:170):0);
   a.z=track.z+(moving?Math.sin(t0*.83+.4)*230:0);
+  if(m.call==="coast"&&!s.escortStart){
+    const k=limit(t/15,0,1),blend=k*k*(3-2*k);
+    a.x=235+(a.x-235)*blend;a.z=-865+116*t+(a.z+865-116*t)*blend;
+  }
   const surface=groundAt(w,a.x,a.z);
   a.y=m.call==="ferry"?surface+8:m.task==="link"?surface+35:m.task==="survey"?780:Math.max(surface+110,390+Math.sin(t0)*55);
   if(m.call==="ferry"){

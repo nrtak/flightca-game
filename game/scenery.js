@@ -45,7 +45,7 @@ function textureTerrain(cam,tile,face){
   if(!face.material)return;
   const span=bounds.cell*3,ix=Math.floor((tile.x-bounds.cell/2)/span),iz=Math.floor((tile.z-bounds.cell/2)/span);
   const vertices=face.points.map(q=>({...q,u:q.x/span-ix,v:q.z/span-iz}));
-  textureFace(cam,vertices,art.scrubland,face.material==="rock"?.57:.82);
+  textureFace(cam,vertices,art.scrubland,mission().call==="coast"?.38:face.material==="rock"?.57:.82);
 }
 
 // One background pass. World-space texture coordinates interpolate in perspective
@@ -66,15 +66,15 @@ function environmentRenderer(){
     }`;
   const frag=`
     precision highp float;
-    uniform sampler2D clouds,land;
-    uniform vec3 right,up,forward;uniform vec2 lens,viewport;uniform float center,dusk;
+    uniform sampler2D clouds,land,bay; uniform float coastal;
+    uniform vec3 eye,right,up,forward;uniform vec2 lens,viewport;uniform float center,dusk;
     varying vec3 location,color;varying float kind,depth;
     void main(){
       vec3 rgb;
-      if(kind<0.0){
-        vec2 xy=gl_FragCoord.xy/viewport*2.0-1.0;
+      vec2 xy=gl_FragCoord.xy/viewport*2.0-1.0;
         vec3 ray=normalize(forward+right*xy.x/lens.x+up*(xy.y-center)/lens.y);
         float yaw=atan(ray.x,ray.z),el=asin(clamp(ray.y,-1.0,1.0));
+      if(kind<0.0){
         rgb=texture2D(clouds,vec2(fract(yaw/6.2831853),clamp(1.0-el/1.5708,0.002,0.998))).rgb;
         float peaks=.042+.024*sin(yaw*3.0)+.020*sin(yaw*9.0)+.009*sin(yaw*23.0)+.005*cos(yaw*47.0);
         vec3 farRock=texture2D(land,vec2(yaw*1.8,el*5.0)).rgb;
@@ -91,11 +91,31 @@ function environmentRenderer(){
           rgb=mix(color,vec3(.48,.76,.77),foam*.47);
         }else if(kind<1.5){
           rgb=mix(color,vec3(.92,.86,.62),.28+.25*detail.r);
+          if(coastal>.5){
+            float surf=smoothstep(0.,7.,location.y+detail.g*3.);
+            rgb=mix(vec3(.63,.99,.97),mix(vec3(.38,.47,.53),vec3(.99,.91,.76),detail.r),surf);
+          }
         }else{
           vec3 vegetation=detail*vec3(.84,1.02,.80)+vec3(.05,.10,.07);
           rgb=mix(color,vegetation,kind>2.5?.50:.80);
+          if(coastal>.5){
+            vec3 grove=texture2D(land,uv*5.7).rgb;
+            float light=clamp((grove.g*.6+detail.g*.4-.37)*3.5+.2,0.,1.);
+            vec3 leaves=mix(vec3(.04,.25,.25),vec3(.77,.89,.32),light);
+            vec3 granite=mix(vec3(.22,.29,.41),vec3(.96,.88,.74),light);
+            float belt=1.-smoothstep(30.,86.,location.y+36.*(grove.r-.45));
+            rgb=mix(leaves,granite,belt)*(.68+.6*grove.g);
+          }
         }
         rgb=mix(rgb,vec3(.50,.65,.69),smoothstep(450.,5500.,depth)*.55);
+      }
+      if(coastal>.5 && kind<.5){
+        vec2 coastUV=vec2(.5+(yaw+eye.x/15000.)/1.91,.425-.93*(el+eye.y/9000.));
+        float edge=smoothstep(.0,.08,coastUV.y)*(1.-smoothstep(.83,1.,coastUV.y));
+        edge*=1.-smoothstep(.40,.50,abs(coastUV.x-.5));
+        vec3 painted=texture2D(bay,coastUV).rgb;
+        if(kind>=0.)painted=mix(painted,painted*(.6+rgb*1.1),smoothstep(.06,.34,-el));
+        rgb=mix(rgb,painted,edge);
       }
       rgb=mix(rgb,rgb*vec3(1.12,.87,.90)+vec3(.055,.012,.045),dusk);
       gl_FragColor=vec4(rgb,1.);
@@ -108,14 +128,21 @@ function environmentRenderer(){
   const program=gl.createProgram();gl.attachShader(program,compile(gl.VERTEX_SHADER,vert));gl.attachShader(program,compile(gl.FRAGMENT_SHADER,frag));gl.linkProgram(program);
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);const uniforms={};
-  for(const key of ["eye","right","up","forward","lens","center","viewport","dusk","clouds","land"])uniforms[key]=gl.getUniformLocation(program,key);
+  for(const key of ["eye","right","up","forward","lens","center","viewport","dusk","clouds","land","bay","coastal"])uniforms[key]=gl.getUniformLocation(program,key);
   const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
   for(const [key,size,offset] of [["world",3,0],["tint",3,12],["material",1,24]]){
     const attr=gl.getAttribLocation(program,key);gl.enableVertexAttribArray(attr);gl.vertexAttribPointer(attr,size,gl.FLOAT,false,28,offset);
   }
-  for(const [i,key] of ["cloudscape","scrubland"].entries()){
+  for(const [i,key] of ["cloudscape","scrubland","harbor"].entries()){
     gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,art[key]);gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,art[key]);
+    if(i===2){
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+      gl.uniform1i(uniforms.bay,i);continue;
+    }
+    gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
     if(!i)gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
     gl.uniform1i(uniforms[i?"land":"clouds"],i);
@@ -140,13 +167,14 @@ function environmentRenderer(){
     gl.uniform3f(uniforms.right,c*cb-s*sp*sb,cp*sb,-s*cb-c*sp*sb);
     gl.uniform3f(uniforms.up,-c*sb-s*sp*cb,cp*cb,s*sb-c*sp*cb);
     gl.uniform2f(uniforms.lens,2*cam.f/cam.w,2*cam.f/cam.h);gl.uniform2f(uniforms.viewport,surface.width,surface.height);
+    gl.uniform1f(uniforms.coastal,m.call==="coast"?1:0);
     gl.uniform1f(uniforms.center,1-2*cam.cy/cam.h);gl.uniform1f(uniforms.dusk,m.call==="tide"?.12:m.call==="windward"?.30:m.seed>=5?.62:0);
     gl.enable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);gl.drawArrays(gl.TRIANGLES,0,count);return true;
   };
 }
 let renderEnvironment;
 function drawEnvironment(cam,w,m){
-  if(w.space||!art.cloudscape.naturalWidth||!art.scrubland.naturalWidth)return false;
+  if(w.space||!art.cloudscape.naturalWidth||!art.scrubland.naturalWidth||!art.harbor.naturalWidth)return false;
   if(renderEnvironment===undefined){
     try{renderEnvironment=environmentRenderer();}catch{renderEnvironment=null;}
     document.getElementById("environment").addEventListener("webglcontextlost",e=>e.preventDefault());

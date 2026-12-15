@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#0b1421"><title>Jet Force</title>
-<link rel="stylesheet" href="flight.css"><link rel="stylesheet" href="menus.css"></head>
+<link rel="stylesheet" href="flight.css"><link rel="stylesheet" href="menus.css"><link rel="stylesheet" href="story.css"></head>
 <body><main>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none">
 <defs>
@@ -29,16 +29,31 @@
     <path fill="#7ac7c5" d="m28 29-7 12 10-3 12-13z"/>
   </symbol>
 </defs></svg>
-<section id="brief">
+<section id="brief" data-view="home">
+<div id="home" class="story-frame" aria-label="Jet Force · Operation Broken Sky">
+  <img id="homeArt" alt="Jason and the squadron in the hangar at sunrise">
+  <button class="art-button" id="continueGame" aria-label="Continue"></button>
+  <button class="art-button" id="chooseMission" aria-haspopup="dialog" aria-label="Missions"></button>
+  <button class="art-button" id="visitHangar" aria-haspopup="dialog" aria-label="Hangar"></button>
+</div>
+<div id="routeFrame" class="story-frame">
+  <img id="routeArt" alt="Mission 01 · First Response. Escort the relay plane from South Field to Lighthouse Bay. Optional recorder at South Field.">
+  <button id="mapRecorder" class="art-button" aria-label="Where is the optional recorder?" aria-expanded="false"></button>
+  <div id="mapHint" hidden></div>
+</div>
 <div id="cover" aria-hidden="true"></div>
 <figure id="briefPilot"><img id="pilotArt" alt=""><figcaption><b id="pilotName"></b><span id="pilotRole"></span></figcaption></figure>
-<header class="mast"><h1><i class="wing-mark" aria-hidden="true"></i>Jet <em>Force</em></h1><nav class="brief-nav" aria-label="Mission navigation"><button id="openAreas" aria-haspopup="dialog">Missions</button><button id="openRoster" aria-haspopup="dialog">Crew</button></nav></header>
+<header class="mast"><h1><i class="wing-mark" aria-hidden="true"></i>Jet <em>Force</em></h1><nav class="brief-nav" aria-label="Mission navigation"><button id="toHome" aria-label="Home">⌂</button><button id="openAreas" aria-haspopup="dialog">Missions</button><button id="openRoster" aria-haspopup="dialog">Crew</button></nav></header>
 <div class="mission-hero"><div class="mission-intro"><small id="area"></small><h2 id="missionName"></h2><div id="summary" class="mission-steps" aria-label="Mission plan"></div></div><div id="unlockTray" hidden></div></div>
 <footer class="launch-bar"><button id="launch" class="primary">Launch mission</button><div id="briefStats" class="metric-row"></div></footer>
 <dialog id="areaDialog" aria-labelledby="areaTitle"><div class="sheet-heading"><h2 id="areaTitle">Missions</h2><button id="closeAreas" aria-label="Close missions">×</button></div>
 <div class="sheet-content"><div class="region-heading"><h3>Coastal Reach</h3><span id="coastProgress"></span></div><div id="areaRoute" aria-label="Coastal missions"></div>
 <div id="inland"><svg viewBox="0 0 140 62" aria-hidden="true"><path d="M0 55 34 15 51 34 77 4 140 55Z" fill="#5b8589"/><path d="m21 31 13-16 13 15-9-3-5 3-3-3zm42-11L77 4l23 23-17-7-6 4-5-7z" fill="#d6eee2"/><path d="m0 56 42-18 24 12 40-20 34 25v7H0z" fill="#3a585e"/></svg><div><h3>Inland Reach</h3><p id="areaState"></p></div></div></div></dialog>
 <dialog id="crewDialog" aria-labelledby="crewTitle"><div class="sheet-heading"><h2 id="crewTitle">Flight crew</h2><button id="closeRoster" aria-label="Close flight crew">×</button></div><div class="sheet-content"><p id="formation"></p><div id="roster"></div></div></dialog></section>
+<section id="takeoff" hidden aria-label="Takeoff">
+  <div class="story-frame"><img id="departArt" alt="Mara leads Jason off the runway. Stay on my wing, Jason.">
+  <button id="skipIntro" aria-label="Skip takeoff"><span>Skip ›</span></button><i id="introLine"></i></div>
+</section>
 <section id="play" hidden aria-label="Flight">
 <canvas id="environment" aria-hidden="true"></canvas>
 <canvas id="scope" tabindex="0" aria-label="Flight view. Steer with the left stick or drag on the left. Pitch direction is adjustable in Settings. On a keyboard, arrows steer, plus and minus change speed, T selects a target, Space fires the gun, M launches a locked missile, Shift boosts, and Escape pauses."></canvas>
@@ -78,5 +93,9 @@
 <div id="settingsPane" hidden><label class="stick-setting" for="flyingStyle">Flight controls<select id="flyingStyle"><option value="assisted">Assisted turns</option><option value="aerobatic">Aerobatic rolls</option></select></label><label class="stick-setting" for="pitchMode">Pitch<select id="pitchMode"><option value="pull">Pull to climb</option><option value="push">Push to climb</option></select></label><label class="stick-setting" for="stickResponse">Stick response<select id="stickResponse"><option value="fine">Fine</option><option value="balanced">Balanced</option><option value="quick">Quick</option></select></label><button id="mute" aria-label="Sound"></button><button id="toggleChatter"></button><button data-pane="guide">Controls</button></div>
 <div id="confirmLeave" hidden><p>Progress in this flight will be lost.</p><button id="stayFlight" class="primary">Keep flying</button><button id="leaveFlight">Leave mission</button></div></div></section>
 </div></div></section>
-<section id="result" hidden aria-labelledby="outcome"><div class="result-content"><svg id="successMark" viewBox="0 0 64 64" aria-hidden="true" hidden><circle cx="32" cy="32" r="28" fill="#153d40" stroke="#87e4ca" stroke-width="2"/><path d="m18 32 10 10 19-21" fill="none" stroke="#aff5d9" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><small id="debriefTitle"></small><h1 id="outcome"></h1><div id="flightReport"><p id="endDetail"></p><div id="stats"></div><div id="report"></div></div><div class="result-actions"><button id="advance" class="primary">Next Mission</button><button id="replay">Fly again</button></div></div></section>
-</main><script src="missions.js"></script><script src="crew-radio.js"></script><script src="airspace.js"></script><script src="flight-systems.js"></script><script src="sector-map.js"></script><script src="scenery.js"></script><script src="flight-view.js"></script><script src="aircraft.js"></script><script src="flight-audio.js"></script><script src="game.js"></script></body></html>
+<section id="result" hidden aria-labelledby="outcome"><div id="returnFrame" class="story-frame" hidden>
+<img id="returnArt" alt="Mission Successful. Jason and Mara return to base at sunset.">
+<button id="playTape" class="art-button" aria-label="Recorder recovered. Play transmission" aria-pressed="false"></button>
+<div id="missedTape" hidden><strong>Relay plane safe</strong><span>Recorder missed · South Field</span></div>
+<div id="transcript" role="status" hidden></div></div><div class="result-content"><svg id="successMark" viewBox="0 0 64 64" aria-hidden="true" hidden><circle cx="32" cy="32" r="28" fill="#153d40" stroke="#87e4ca" stroke-width="2"/><path d="m18 32 10 10 19-21" fill="none" stroke="#aff5d9" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><small id="debriefTitle"></small><h1 id="outcome"></h1><div id="flightReport"><p id="endDetail"></p><div id="stats"></div><div id="report"></div></div><div class="result-actions"><button id="advance" class="primary">Next Mission</button><button id="replay">Fly again</button></div></div></section>
+</main><script src="missions.js"></script><script src="crew-radio.js"></script><script src="airspace.js"></script><script src="flight-systems.js"></script><script src="sector-map.js"></script><script src="scenery.js"></script><script src="flight-view.js"></script><script src="aircraft.js"></script><script src="flight-audio.js"></script><script src="bay.js"></script><script src="story.js"></script><script src="game.js"></script></body></html>

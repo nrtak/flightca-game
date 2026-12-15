@@ -1,4 +1,7 @@
 const crewCalls = {
+  depart:["mara","Stay on my wing, Jason."],
+  distress:["dave","We've got a distress call from the harbor."],
+  blackbox:["tay","This is South Field. The relay went dark, but we're still getting a signal from the clinic. Is anybody there?"],
   tide: ["mara","Orange buoy off the flats. That's the capsule we're here for."],
   salvage: ["tay","I've got the buoy in sight. Bring me down for a pickup."],
   handoff: ["tay","Got it! Take us over to the depot."],

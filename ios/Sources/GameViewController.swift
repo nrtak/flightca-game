@@ -47,10 +47,10 @@ final class GameViewController: UIViewController, WKNavigationDelegate {
         guard let marker = ProcessInfo.processInfo.environment["JET_FORCE_LAUNCH_CHECK"] else { return }
         let check = """
         (() => {
-            const button = document.getElementById('launch');
-            const pilot = document.getElementById('pilotArt');
+            const button = document.getElementById('continueGame');
+            const pilot = document.getElementById('homeArt');
             return button?.getBoundingClientRect().width > 0 && typeof button.onclick === 'function'
-                && pilot?.naturalWidth > 0 && document.getElementById('missionName').innerText.length > 0;
+                && pilot?.naturalWidth > 0 && button.getBoundingClientRect().height > 0;
         })()
         """
         webView.evaluateJavaScript(check) { result, error in
